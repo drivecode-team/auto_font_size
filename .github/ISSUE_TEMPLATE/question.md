@@ -1,18 +1,20 @@
 ---
 name: Question
-about: Ask anything about AutoSizeText
+about: Ask how to use this package
 title: ''
 labels: question
-assignees: leisim
+assignees: ''
 
 ---
 
 **Question**
-Please explain the problem you are running into.
+What are you trying to do?
 
 **Code sample**
-Provide a few simple lines of code to show your problem.
+```dart
+// A few lines that show what you have tried.
+```
 
-**Version**
- - Flutter version: [e.g. 1.5.4]
- - auto_size_text version: [e.g. 1.2.1]
+**Versions**
+ - Flutter (`flutter --version`):
+ - This package:

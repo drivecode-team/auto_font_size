@@ -1,23 +1,24 @@
 ---
 name: Bug report
-about: AutoSizeText is not working as expected
+about: Something does not work as expected
 title: ''
 labels: bug
 assignees: ''
 
 ---
 
-**Steps to Reproduce**
-Please tell me exactly how to reproduce the problem you are running into.
+**Steps to reproduce**
+What you did, what you expected and what happened instead.
 
 **Code sample**
-```
-Provide a few simple lines of code to show your problem.
+```dart
+// A minimal, runnable example that shows the problem.
 ```
 
 **Screenshots**
-If applicable, add screenshots to help explain your problem.
+If applicable, add screenshots to help explain the problem.
 
-**Version**
- - Flutter version: [e.g. 1.5.4]
- - auto_size_text version: [e.g. 1.2.1]
+**Versions**
+ - Flutter (`flutter --version`):
+ - This package:
+ - Platform:

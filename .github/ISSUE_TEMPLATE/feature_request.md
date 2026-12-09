@@ -1,21 +1,21 @@
 ---
 name: Feature request
-about: Suggest an idea for this project
+about: Suggest an idea for this package
 title: ''
 labels: enhancement
 assignees: ''
 
 ---
 
-**Is your feature request related to a problem? Please describe.**
-A clear and concise description of what the problem is. Ex. I'm always frustrated when [...]
+**Problem**
+What are you trying to do, and what gets in the way?
 
-**Describe the solution you'd like**
-A clear and concise description of what you want to happen.
+**Proposed solution**
+What would you like to happen?
 
-**Describe alternatives you've considered**
-A clear and concise description of any alternative solutions or features you've considered.
+**Alternatives considered**
+Other solutions or workarounds you have tried.
 
-**Version**
- - Flutter version: [e.g. 1.5.4]
- - auto_size_text version: [e.g. 1.2.1]
+**Versions**
+ - Flutter (`flutter --version`):
+ - This package:
