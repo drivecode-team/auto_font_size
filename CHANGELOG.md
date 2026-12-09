@@ -1,3 +1,14 @@
+## Unreleased
+
+### Added
+- `AutoSizeGroupBuilder` has a `const` constructor.
+
+### Changed
+- Requires Dart 3.6 and Flutter 3.27 or newer.
+
+### Fixed
+- The `TextPainter`s used to measure text are disposed, also when layout throws ([simc/auto_size_text#150](https://github.com/simc/auto_size_text/issues/150); thanks to Thiago Marcos P. Santos and saimskywalker, [simc/auto_size_text#160](https://github.com/simc/auto_size_text/pull/160)).
+
 ## 3.0.0
 - Upgraded to null safety
 
