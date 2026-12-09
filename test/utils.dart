@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -40,7 +39,7 @@ bool doesTextFit(
 
 bool prepared = false;
 
-Future prepareTests(WidgetTester tester) async {
+Future<void> prepareTests(WidgetTester tester) async {
   if (prepared) {
     return;
   }
@@ -54,7 +53,7 @@ Future prepareTests(WidgetTester tester) async {
   await fontLoader.load();
 }
 
-Future pump({
+Future<void> pump({
   required WidgetTester tester,
   required Widget widget,
 }) async {
@@ -76,7 +75,7 @@ Future<Text> pumpAndGetText({
   return tester.widget<Text>(find.byType(Text));
 }
 
-Future pumpAndExpectFontSize({
+Future<void> pumpAndExpectFontSize({
   required WidgetTester tester,
   required double expectedFontSize,
   required Widget widget,
@@ -91,7 +90,7 @@ RichText getRichText(WidgetTester tester) =>
 class OverflowNotifier extends StatelessWidget {
   final VoidCallback overflowCallback;
 
-  OverflowNotifier(this.overflowCallback);
+  const OverflowNotifier(this.overflowCallback, {super.key});
 
   @override
   Widget build(BuildContext context) {

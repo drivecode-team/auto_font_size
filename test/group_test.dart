@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'utils.dart';
 
 class GroupTest extends StatefulWidget {
+  const GroupTest({super.key});
+
   @override
   GroupTestState createState() => GroupTestState();
 }

@@ -6,10 +6,10 @@ class AutoSizeGroupBuilder extends StatefulWidget {
       builder;
 
   /// Creates an [AutoSizeGroupBuilder] widget.
-  AutoSizeGroupBuilder({Key? key, required this.builder}) : super(key: key);
+  const AutoSizeGroupBuilder({super.key, required this.builder});
 
   @override
-  _AutoSizeGroupBuilderState createState() => _AutoSizeGroupBuilderState();
+  State<AutoSizeGroupBuilder> createState() => _AutoSizeGroupBuilderState();
 }
 
 class _AutoSizeGroupBuilderState extends State<AutoSizeGroupBuilder> {
