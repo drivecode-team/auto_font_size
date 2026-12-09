@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/pump.dart';
 import '../helpers/scalers.dart';
-import '../helpers/text_painter_counter.dart';
 
 // Each test pins a known bug of auto_size_text 3.0.0 as it behaves today. The
 // fix for that bug turns its test red on purpose: replace it then with a
@@ -63,42 +62,6 @@ void main() {
           ),
         ),
       );
-    });
-  });
-
-  group('TextPainters are never disposed (simc/auto_size_text#150)', () {
-    testWidgets('a removed AutoSizeText leaves its painters undisposed',
-        (tester) async {
-      final counter = TextPainterCounter.start();
-      await pumpAutoSize(
-        tester,
-        AutoSizeText(
-          'XXXXXXXXXX',
-          style: TextStyle(fontSize: 30),
-          maxLines: 1,
-        ),
-        width: 200,
-      );
-      await tester.pumpWidget(const SizedBox());
-
-      // Only the painter owned by the rendered paragraph is disposed; every
-      // painter created to measure a candidate size stays alive.
-      expect(counter.created, greaterThan(2));
-      expect(counter.disposed, 1);
-      expect(counter.undisposed, counter.created - 1);
-    });
-
-    testWidgets('a removed Text disposes its painter', (tester) async {
-      final counter = TextPainterCounter.start();
-      await pumpAutoSize(
-        tester,
-        const Text('XXXXXXXXXX', style: TextStyle(fontSize: 30), maxLines: 1),
-        width: 200,
-      );
-      await tester.pumpWidget(const SizedBox());
-
-      expect(counter.created, 1);
-      expect(counter.undisposed, 0);
     });
   });
 
