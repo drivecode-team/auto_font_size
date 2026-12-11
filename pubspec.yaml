@@ -1,6 +1,6 @@
 name: auto_font_size
 description: "Maintained successor of auto_size_text: a widget that shrinks text until it fits its bounds. Drop-in API that also works inside Chip, DataTable and IntrinsicHeight."
-version: 3.0.0
+version: 1.0.0
 
 homepage: https://drivecode.ai
 repository: https://github.com/drivecode-team/auto_font_size
