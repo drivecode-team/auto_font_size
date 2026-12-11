@@ -216,12 +216,13 @@ void main() {
 
   group('AutoSizeGroup members measure', () {
     // Every member searches from 60 in a box 15 px narrower than the one
-    // before; the sync frame repeats every search.
+    // before. The sync frame rebuilds every member with the same inputs and
+    // constraints, so it measures nothing again.
     const expected = {2: 14, 10: 69};
     for (final members in expected.keys) {
       testWidgets(
-          '${expected[members]} times on the first frame and again on the '
-          'sync frame, $members members', (tester) async {
+          '${expected[members]} times on the first frame and not again on '
+          'the sync frame, $members members', (tester) async {
         final group = AutoSizeGroup();
         Widget column(bool control) => Directionality(
               textDirection: TextDirection.ltr,
@@ -254,7 +255,7 @@ void main() {
             (tester, control) => tester.pumpWidget(column(control)),
             (tester, control) => tester.pump(),
           ]),
-          [expected[members], expected[members]],
+          [expected[members], 0],
         );
       });
     }

@@ -39,6 +39,45 @@ class _FitRequest {
   final Locale? locale;
   final StrutStyle? strutStyle;
   final _TextRendering rendering;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is _FitRequest &&
+          other.data == data &&
+          other.textSpan == textSpan &&
+          other.style == style &&
+          other.maxLines == maxLines &&
+          other.userScale == userScale &&
+          other.minFontSize == minFontSize &&
+          other.maxFontSize == maxFontSize &&
+          other.stepGranularity == stepGranularity &&
+          listEquals(other.presetFontSizes, presetFontSizes) &&
+          other.wrapWords == wrapWords &&
+          other.textAlign == textAlign &&
+          other.textDirection == textDirection &&
+          other.locale == locale &&
+          other.strutStyle == strutStyle &&
+          other.rendering == rendering;
+
+  @override
+  int get hashCode => Object.hash(
+        data,
+        textSpan,
+        style,
+        maxLines,
+        userScale,
+        minFontSize,
+        maxFontSize,
+        stepGranularity,
+        presetFontSizes == null ? null : Object.hashAll(presetFontSizes!),
+        wrapWords,
+        textAlign,
+        textDirection,
+        locale,
+        strutStyle,
+        rendering,
+      );
 }
 
 // How the built Text lays out, resolved from the ambient defaults exactly as
@@ -68,7 +107,38 @@ class _TextRendering {
   final TextOverflow defaultOverflow;
   final TextWidthBasis textWidthBasis;
   final TextHeightBehavior? textHeightBehavior;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is _TextRendering &&
+          other.defaultStyle == defaultStyle &&
+          other.boldText == boldText &&
+          other.textAlign == textAlign &&
+          other.textDirection == textDirection &&
+          other.locale == locale &&
+          other.softWrap == softWrap &&
+          other.overflow == overflow &&
+          other.defaultOverflow == defaultOverflow &&
+          other.textWidthBasis == textWidthBasis &&
+          other.textHeightBehavior == textHeightBehavior;
+
+  @override
+  int get hashCode => Object.hash(
+        defaultStyle,
+        boldText,
+        textAlign,
+        textDirection,
+        locale,
+        softWrap,
+        overflow,
+        defaultOverflow,
+        textWidthBasis,
+        textHeightBehavior,
+      );
 }
+
+typedef _Probe = ({bool fitsWidthAndLines, double height});
 
 typedef _TextMetrics = ({
   Size size,
@@ -82,16 +152,36 @@ class _TextFitter {
   // non-breaking spaces, which must keep the words around them together.
   static final _wordSeparator = RegExp(r'[^\S\u00A0\u2007\u202F\uFEFF]+');
 
-  late _FitRequest _request;
+  // Every width of a resize animation is a new key, so the memos start over
+  // when full instead of growing.
+  static const _memoCapacity = 64;
 
+  _FitRequest? _request;
+
+  // A probe lays out at the constraints' maxWidth only; maxHeight is compared
+  // with the stored height, so one entry answers every maxHeight.
+  final _probes = <(double maxWidth, double scale), _Probe>{};
+  final _renderedMetrics =
+      <(double fontSize, double minWidth, double maxWidth), _TextMetrics>{};
+
+  // Keeps the measurements when the request is equal to the previous one,
+  // which is the case for most rebuilds, group notifications included.
   void update(_FitRequest request) {
-    _request = request;
+    if (request != _request) {
+      _request = request;
+      clear();
+    }
+  }
+
+  void clear() {
+    _probes.clear();
+    _renderedMetrics.clear();
   }
 
   // The size the search returns when no candidate fits, which is the
   // narrowest the text can render.
   double get smallestFontSize {
-    final request = _request;
+    final request = _request!;
     final presetFontSizes = request.presetFontSizes;
     if (presetFontSizes != null) {
       return presetFontSizes.last * request.userScale;
@@ -102,7 +192,7 @@ class _TextFitter {
   }
 
   FontSizeFit fit(BoxConstraints constraints) {
-    final request = _request;
+    final request = _request!;
     final span = TextSpan(
       style: request.textSpan?.style ?? request.style,
       text: request.textSpan?.text ?? request.data,
@@ -117,7 +207,16 @@ class _TextFitter {
       maxFontSize: request.maxFontSize,
       stepGranularity: request.stepGranularity,
       presetFontSizes: request.presetFontSizes,
-      fits: (scale) => _textFits(span, scale, constraints),
+      fits: (scale) {
+        final maxWidth = constraints.maxWidth;
+        final probe = _remember(
+          _probes,
+          (maxWidth, scale),
+          () => _probe(span, scale, maxWidth),
+        );
+        return probe.fitsWidthAndLines &&
+            !(probe.height > constraints.maxHeight);
+      },
     );
   }
 
@@ -128,7 +227,7 @@ class _TextFitter {
     required double minWidth,
     required double maxWidth,
   }) {
-    final request = _request;
+    final request = _request!;
     final rendering = request.rendering;
     final data = request.data;
     final textSpan = request.textSpan;
@@ -144,48 +243,50 @@ class _TextFitter {
     final overflow =
         rendering.overflow ?? style.overflow ?? rendering.defaultOverflow;
     final ellipsis = overflow == TextOverflow.ellipsis;
+    final layoutMaxWidth =
+        rendering.softWrap || ellipsis ? maxWidth : double.infinity;
 
-    final painter = TextPainter(
-      text: TextSpan(
-        style: style,
-        text: data,
-        children: textSpan == null ? null : [textSpan],
-      ),
-      textAlign: rendering.textAlign,
-      textDirection: rendering.textDirection,
-      locale: rendering.locale,
-      textScaler: TextScaler.linear(
-        data != null ? 1 : fontSize / request.style.fontSize!,
-      ),
-      maxLines: request.maxLines,
-      ellipsis: ellipsis ? '\u2026' : null,
-      strutStyle: request.strutStyle,
-      textWidthBasis: rendering.textWidthBasis,
-      textHeightBehavior: rendering.textHeightBehavior,
-    );
+    return _remember(_renderedMetrics, (fontSize, minWidth, layoutMaxWidth),
+        () {
+      final painter = TextPainter(
+        text: TextSpan(
+          style: style,
+          text: data,
+          children: textSpan == null ? null : [textSpan],
+        ),
+        textAlign: rendering.textAlign,
+        textDirection: rendering.textDirection,
+        locale: rendering.locale,
+        textScaler: TextScaler.linear(
+          data != null ? 1 : fontSize / request.style.fontSize!,
+        ),
+        maxLines: request.maxLines,
+        ellipsis: ellipsis ? '\u2026' : null,
+        strutStyle: request.strutStyle,
+        textWidthBasis: rendering.textWidthBasis,
+        textHeightBehavior: rendering.textHeightBehavior,
+      );
 
-    try {
-      painter.layout(
-        minWidth: minWidth,
-        maxWidth: rendering.softWrap || ellipsis ? maxWidth : double.infinity,
-      );
-      return (
-        size: painter.size,
-        minIntrinsicWidth: painter.minIntrinsicWidth,
-        maxIntrinsicWidth: painter.maxIntrinsicWidth,
-        alphabeticBaseline:
-            painter.computeDistanceToActualBaseline(TextBaseline.alphabetic),
-      );
-    } finally {
-      painter.dispose();
-    }
+      try {
+        painter.layout(minWidth: minWidth, maxWidth: layoutMaxWidth);
+        return (
+          size: painter.size,
+          minIntrinsicWidth: painter.minIntrinsicWidth,
+          maxIntrinsicWidth: painter.maxIntrinsicWidth,
+          alphabeticBaseline:
+              painter.computeDistanceToActualBaseline(TextBaseline.alphabetic),
+        );
+      } finally {
+        painter.dispose();
+      }
+    });
   }
 
   // Measures as auto_size_text 3.0.0 does, not as the Text renders (left to
   // right and left aligned by default, no Bold Text), so that the fitted
   // sizes stay the same.
-  bool _textFits(TextSpan text, double scale, BoxConstraints constraints) {
-    final request = _request;
+  _Probe _probe(TextSpan text, double scale, double maxWidth) {
+    final request = _request!;
     if (!request.wrapWords) {
       final words = text.toPlainText().split(_wordSeparator);
 
@@ -203,11 +304,11 @@ class _TextFitter {
       );
 
       try {
-        wordWrapTextPainter.layout(maxWidth: constraints.maxWidth);
+        wordWrapTextPainter.layout(maxWidth: maxWidth);
 
         if (wordWrapTextPainter.didExceedMaxLines ||
-            wordWrapTextPainter.width > constraints.maxWidth) {
-          return false;
+            wordWrapTextPainter.width > maxWidth) {
+          return (fitsWidthAndLines: false, height: double.infinity);
         }
       } finally {
         wordWrapTextPainter.dispose();
@@ -225,14 +326,32 @@ class _TextFitter {
     );
 
     try {
-      textPainter.layout(maxWidth: constraints.maxWidth);
+      textPainter.layout(maxWidth: maxWidth);
 
-      return !(textPainter.didExceedMaxLines ||
-          textPainter.height > constraints.maxHeight ||
-          textPainter.width > constraints.maxWidth);
+      return (
+        fitsWidthAndLines:
+            !(textPainter.didExceedMaxLines || textPainter.width > maxWidth),
+        height: textPainter.height,
+      );
     } finally {
       textPainter.dispose();
     }
+  }
+
+  static V _remember<K, V extends Object>(
+    Map<K, V> memo,
+    K key,
+    V Function() measure,
+  ) {
+    final remembered = memo[key];
+    if (remembered != null) {
+      return remembered;
+    }
+    final value = measure();
+    if (memo.length >= _memoCapacity) {
+      memo.clear();
+    }
+    return memo[key] = value;
   }
 }
 
@@ -273,6 +392,14 @@ class _RenderAutoSizeIntrinsics extends RenderProxyBox
 
   _TextFitter fitter;
   _AutoSizeTextState state;
+
+  // A font loaded at runtime changes what the text measures, so nothing the
+  // fitter remembers holds any more.
+  @override
+  void systemFontsDidChange() {
+    fitter.clear();
+    super.systemFontsDidChange();
+  }
 
   // Queries may ask about constraints that are never laid out, so they only
   // apply the group the way the next layout will and never update it.
