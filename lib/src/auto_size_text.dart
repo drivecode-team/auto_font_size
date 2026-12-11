@@ -324,27 +324,15 @@ class _AutoSizeTextState extends State<AutoSizeText> {
     assert(widget.key == null || widget.key != widget.textKey,
         'Key and textKey must not be equal.');
 
-    if (widget.presetFontSizes == null) {
-      assert(
-          widget.stepGranularity >= 0.1,
-          'StepGranularity must be greater than or equal to 0.1. It is not a '
-          'good idea to resize the font with a higher accuracy.');
-      assert(widget.minFontSize >= 0,
-          'MinFontSize must be greater than or equal to 0.');
-      assert(widget.maxFontSize > 0, 'MaxFontSize has to be greater than 0.');
-      assert(widget.minFontSize <= widget.maxFontSize,
-          'MinFontSize must be smaller or equal than maxFontSize.');
-      assert(widget.minFontSize / widget.stepGranularity % 1 == 0,
-          'MinFontSize must be a multiple of stepGranularity.');
-      if (widget.maxFontSize != double.infinity) {
-        assert(widget.maxFontSize / widget.stepGranularity % 1 == 0,
-            'MaxFontSize must be a multiple of stepGranularity.');
-      }
-    } else {
-      assert(widget.presetFontSizes!.isNotEmpty,
-          'PresetFontSizes must not be empty.');
-    }
+    assert(_fontSizeLimitsError == null, _fontSizeLimitsError);
   }
+
+  String? get _fontSizeLimitsError => fontSizeLimitsError(
+        minFontSize: widget.minFontSize,
+        maxFontSize: widget.maxFontSize,
+        stepGranularity: widget.stepGranularity,
+        presetFontSizes: widget.presetFontSizes,
+      );
 
   Widget _buildText(double fontSize, TextStyle style, int? maxLines) {
     if (widget.data != null) {

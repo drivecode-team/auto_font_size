@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
+import 'src/font_size_limits.dart';
 import 'src/font_size_search.dart';
 import 'src/group_font_sizes.dart';
 
