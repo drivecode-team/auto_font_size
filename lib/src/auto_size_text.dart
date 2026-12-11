@@ -181,9 +181,9 @@ class AutoSizeText extends StatefulWidget {
   ///
   /// This property also affects [minFontSize], [maxFontSize] and [presetFontSizes].
   ///
-  /// The value given to the constructor as textScaleFactor. If null, will
-  /// use the [MediaQueryData.textScaleFactor] obtained from the ambient
-  /// [MediaQuery], or 1.0 if there is no [MediaQuery] in scope.
+  /// The value given to the constructor as textScaleFactor. If null, the
+  /// text scale of the ambient [MediaQuery] is used as one linear factor, or
+  /// 1.0 if there is no [MediaQuery] in scope.
   final double? textScaleFactor;
 
   /// An optional maximum number of lines for the text to span, wrapping if necessary.
@@ -316,8 +316,11 @@ class _AutoSizeTextState extends State<AutoSizeText> {
       recognizer: widget.textSpan?.recognizer,
     );
 
-    final userScale =
-        widget.textScaleFactor ?? MediaQuery.textScaleFactorOf(context);
+    // Reads the ambient scale as one linear factor, as auto_size_text 3.0.0
+    // does, so the fitted sizes stay the same.
+    final userScale = widget.textScaleFactor ??
+        // ignore: deprecated_member_use
+        MediaQuery.textScaleFactorOf(context);
 
     int left;
     int right;
@@ -432,6 +435,9 @@ class _AutoSizeTextState extends State<AutoSizeText> {
         locale: widget.locale,
         softWrap: widget.softWrap,
         overflow: widget.overflow,
+        // Apps read Text.textScaleFactor in their tests, as with
+        // auto_size_text 3.0.0, so it is still set.
+        // ignore: deprecated_member_use
         textScaleFactor: 1,
         maxLines: maxLines,
         semanticsLabel: widget.semanticsLabel,
@@ -447,6 +453,9 @@ class _AutoSizeTextState extends State<AutoSizeText> {
         locale: widget.locale,
         softWrap: widget.softWrap,
         overflow: widget.overflow,
+        // Apps read Text.textScaleFactor in their tests, as with
+        // auto_size_text 3.0.0, so it is still set.
+        // ignore: deprecated_member_use
         textScaleFactor: fontSize / style.fontSize!,
         maxLines: maxLines,
         semanticsLabel: widget.semanticsLabel,

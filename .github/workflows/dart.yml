@@ -37,10 +37,8 @@ jobs:
       - name: Check formatting
         run: dart format --output=none --set-exit-if-changed lib test example
 
-      # Infos are not fatal while the package still calls the deprecated
-      # textScaleFactor APIs; errors and warnings are.
       - name: Analyze
-        run: flutter analyze --no-fatal-infos
+        run: flutter analyze --fatal-infos
 
       - name: Test
         run: flutter test --test-randomize-ordering-seed random
