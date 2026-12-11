@@ -245,13 +245,18 @@ class _AutoSizeTextState extends State<AutoSizeText> {
     final mergedStyle = widgetStyle == null || widgetStyle.inherit
         ? defaultTextStyle.style.merge(widgetStyle)
         : widgetStyle;
-    final style = mergedStyle.fontSize == null
-        ? mergedStyle.copyWith(fontSize: AutoSizeText._defaultFontSize)
-        : mergedStyle;
+    final styleFontSize = mergedStyle.fontSize;
+    final startFontSize = fittableFontSize(
+      styleFontSize,
+      fallback: AutoSizeText._defaultFontSize,
+    );
+    final style = startFontSize == styleFontSize
+        ? mergedStyle
+        : mergedStyle.copyWith(fontSize: startFontSize);
 
     final maxLines = widget.maxLines ?? defaultTextStyle.maxLines;
 
-    _validateProperties(style, maxLines);
+    _validateProperties(mergedStyle, maxLines);
 
     // Reads the ambient scale as one linear factor, as auto_size_text 3.0.0
     // does, so the fitted sizes stay the same.
@@ -324,10 +329,14 @@ class _AutoSizeTextState extends State<AutoSizeText> {
     assert(widget.key == null || widget.key != widget.textKey,
         'Key and textKey must not be equal.');
 
-    assert(_fontSizeLimitsError == null, _fontSizeLimitsError);
+    assert(
+      _fontSizeLimitsError(style) == null,
+      _fontSizeLimitsError(style),
+    );
   }
 
-  String? get _fontSizeLimitsError => fontSizeLimitsError(
+  String? _fontSizeLimitsError(TextStyle style) => fontSizeLimitsError(
+        styleFontSize: style.fontSize,
         minFontSize: widget.minFontSize,
         maxFontSize: widget.maxFontSize,
         stepGranularity: widget.stepGranularity,

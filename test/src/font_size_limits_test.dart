@@ -10,14 +10,17 @@ const _minAboveMax = 'MinFontSize must be smaller or equal than maxFontSize.';
 const _minOffGrid = 'MinFontSize must be a multiple of stepGranularity.';
 const _maxOffGrid = 'MaxFontSize must be a multiple of stepGranularity.';
 const _presetsEmpty = 'PresetFontSizes must not be empty.';
+const _styleNotFinite = 'The style fontSize must be finite.';
 
 String? _error({
+  double? styleFontSize = 14,
   double minFontSize = 12,
   double maxFontSize = double.infinity,
   double stepGranularity = 1,
   List<double>? presetFontSizes,
 }) =>
     fontSizeLimitsError(
+      styleFontSize: styleFontSize,
       minFontSize: minFontSize,
       maxFontSize: maxFontSize,
       stepGranularity: stepGranularity,
@@ -29,6 +32,16 @@ void main() {
     group('accepts', () {
       test('the defaults', () {
         expect(_error(), isNull);
+      });
+
+      test('a style without a fontSize', () {
+        expect(_error(styleFontSize: null), isNull);
+      });
+
+      test('any finite style fontSize', () {
+        expect(_error(styleFontSize: 0), isNull);
+        expect(_error(styleFontSize: 14.3), isNull);
+        expect(_error(styleFontSize: 100000), isNull);
       });
 
       test('a finite range on the step grid', () {
@@ -105,6 +118,27 @@ void main() {
       });
     });
 
+    group('rejects a non-finite style fontSize', () {
+      for (final fontSize in [double.infinity, double.nan]) {
+        test('$fontSize before any other rule', () {
+          // https://github.com/simc/auto_size_text/issues/151
+          expect(_error(styleFontSize: fontSize), _styleNotFinite);
+          expect(
+            _error(styleFontSize: fontSize, minFontSize: -1, maxFontSize: 0),
+            _styleNotFinite,
+          );
+          expect(
+            _error(styleFontSize: fontSize, presetFontSizes: const []),
+            _styleNotFinite,
+          );
+          expect(
+            _error(styleFontSize: fontSize, presetFontSizes: const [20, 10]),
+            _styleNotFinite,
+          );
+        });
+      }
+    });
+
     test('reports the first broken rule', () {
       expect(
         _error(minFontSize: -0.5, maxFontSize: 0, stepGranularity: 0.05),
@@ -160,6 +194,25 @@ void main() {
     test('passes infinity and NaN through', () {
       expect(gridSteps(double.infinity, 1), double.infinity);
       expect(gridSteps(double.nan, 1), isNaN);
+    });
+  });
+
+  group('fittableFontSize', () {
+    test('keeps a finite size', () {
+      expect(fittableFontSize(20, fallback: 14), 20);
+      expect(fittableFontSize(0.3, fallback: 14), 0.3);
+      expect(fittableFontSize(0, fallback: 14), 0);
+    });
+
+    test('falls back for a missing size', () {
+      expect(fittableFontSize(null, fallback: 14), 14);
+    });
+
+    test('falls back for a non-finite size', () {
+      // https://github.com/simc/auto_size_text/issues/151
+      expect(fittableFontSize(double.infinity, fallback: 14), 14);
+      expect(fittableFontSize(double.negativeInfinity, fallback: 14), 14);
+      expect(fittableFontSize(double.nan, fallback: 14), 14);
     });
   });
 }

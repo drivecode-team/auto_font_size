@@ -1,17 +1,23 @@
 /// The first rule that the font size limits of an `AutoSizeText` break, as
 /// the message its debug assert reports, or null when they are valid.
 ///
-/// Without [presetFontSizes], [stepGranularity] must be at least 0.1,
-/// [minFontSize] must not be negative and not above a positive [maxFontSize],
-/// and both must be multiples of [stepGranularity] as [gridSteps] counts them
-/// (an infinite [maxFontSize] is exempt). With [presetFontSizes], the other
-/// limits are ignored and the presets must not be empty.
+/// [styleFontSize], the font size of the style merged with the ambient
+/// default, must be finite when it is set. Without [presetFontSizes],
+/// [stepGranularity] must be at least 0.1, [minFontSize] must not be negative
+/// and not above a positive [maxFontSize], and both must be multiples of
+/// [stepGranularity] as [gridSteps] counts them (an infinite [maxFontSize] is
+/// exempt). With [presetFontSizes], the other limits are ignored and the
+/// presets must not be empty.
 String? fontSizeLimitsError({
+  required double? styleFontSize,
   required double minFontSize,
   required double maxFontSize,
   required double stepGranularity,
   required List<double>? presetFontSizes,
 }) {
+  if (styleFontSize != null && !styleFontSize.isFinite) {
+    return 'The style fontSize must be finite.';
+  }
   if (presetFontSizes != null) {
     return presetFontSizes.isEmpty
         ? 'PresetFontSizes must not be empty.'
@@ -56,3 +62,12 @@ double gridSteps(double fontSize, double stepGranularity) {
   // far more.
   return (steps - wholeSteps).abs() < 1e-9 ? wholeSteps : steps;
 }
+
+/// The font size to fit from: [styleFontSize] when it is finite, else
+/// [fallback].
+///
+/// A missing size starts from the default. So does an infinite or NaN one,
+/// which the debug assert of [fontSizeLimitsError] rejects: without asserts
+/// the search would throw rounding it to a number of steps.
+double fittableFontSize(double? styleFontSize, {required double fallback}) =>
+    styleFontSize != null && styleFontSize.isFinite ? styleFontSize : fallback;
