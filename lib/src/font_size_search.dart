@@ -1,3 +1,5 @@
+import 'font_size_limits.dart';
+
 /// The font size a search settled on and whether the text fits at it.
 typedef FontSizeFit = ({double fontSize, bool textFits});
 
@@ -35,8 +37,8 @@ FontSizeFit searchFontSize({
       return (fontSize: defaultFontSize * userScale, textFits: true);
     }
 
-    left = (minFontSize / stepGranularity).floor();
-    right = (defaultFontSize / stepGranularity).ceil();
+    left = gridSteps(minFontSize, stepGranularity).floor();
+    right = gridSteps(defaultFontSize, stepGranularity).ceil();
   } else {
     left = 0;
     right = reversedPresets.length - 1;

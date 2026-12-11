@@ -299,6 +299,40 @@ void main() {
       });
     });
 
+    group('a fractional step that does not divide exactly', () {
+      test(
+          'min 0.3, step 0.1, nothing fits: returns 0.3, not the grid size '
+          'below it', () {
+        // https://github.com/simc/auto_size_text/issues/145
+        final search = _Search(
+          styleFontSize: 1,
+          minFontSize: 0.3,
+          stepGranularity: 0.1,
+        );
+
+        final fit = search.run(fitsUpTo: 0);
+
+        _expectFit(fit, 0.3, textFits: false);
+        expect(search.probedSizes.last, closeTo(0.3, 1e-9));
+      });
+
+      test(
+          'style 2.1, min 0, step 0.3, fits up to 0.95: searches indices '
+          '[0, 7], probing 2.1, 0.9, 1.5 and 1.2', () {
+        // https://github.com/simc/auto_size_text/issues/145
+        final search = _Search(
+          styleFontSize: 2.1,
+          minFontSize: 0,
+          stepGranularity: 0.3,
+        );
+
+        final fit = search.run(fitsUpTo: 0.95);
+
+        _expectFit(fit, 0.9, textFits: true);
+        expect(search.probedSizes, _closeToAll([2.1, 0.9, 1.5, 1.2]));
+      });
+    });
+
     group('maxFontSize infinity', () {
       test('probes the unclamped style size first', () {
         final search = _Search(styleFontSize: 30);

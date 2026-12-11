@@ -186,7 +186,7 @@ class _TextFitter {
     if (presetFontSizes != null) {
       return presetFontSizes.last * request.userScale;
     }
-    return (request.minFontSize / request.stepGranularity).floor() *
+    return gridSteps(request.minFontSize, request.stepGranularity).floor() *
         request.userScale *
         request.stepGranularity;
   }
