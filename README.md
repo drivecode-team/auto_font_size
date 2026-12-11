@@ -297,3 +297,7 @@ Found a bug? [Open an issue](https://github.com/drivecode-team/auto_font_size/is
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+---
+
+Crafted with ❤️ by [DriveCode](https://drivecode.ai)
