@@ -241,22 +241,28 @@ class _AutoSizeTextState extends State<AutoSizeText> {
 
   @override
   Widget build(BuildContext context) {
+    final defaultTextStyle = DefaultTextStyle.of(context);
+
+    final widgetStyle = widget.style;
+    final mergedStyle = widgetStyle == null || widgetStyle.inherit
+        ? defaultTextStyle.style.merge(widgetStyle)
+        : widgetStyle;
+    final style = mergedStyle.fontSize == null
+        ? mergedStyle.copyWith(fontSize: AutoSizeText._defaultFontSize)
+        : mergedStyle;
+
+    final maxLines = widget.maxLines ?? defaultTextStyle.maxLines;
+
+    _validateProperties(style, maxLines);
+
+    // Reads the ambient scale as one linear factor, as auto_size_text 3.0.0
+    // does, so the fitted sizes stay the same.
+    final userScale = widget.textScaleFactor ??
+        // ignore: deprecated_member_use
+        MediaQuery.textScaleFactorOf(context);
+
     return LayoutBuilder(builder: (context, size) {
-      final defaultTextStyle = DefaultTextStyle.of(context);
-
-      var style = widget.style;
-      if (widget.style == null || widget.style!.inherit) {
-        style = defaultTextStyle.style.merge(widget.style);
-      }
-      if (style!.fontSize == null) {
-        style = style.copyWith(fontSize: AutoSizeText._defaultFontSize);
-      }
-
-      final maxLines = widget.maxLines ?? defaultTextStyle.maxLines;
-
-      _validateProperties(style, maxLines);
-
-      final result = _calculateFontSize(size, style, maxLines);
+      final result = _calculateFontSize(size, style, maxLines, userScale);
       final fontSize = result[0] as double;
       final textFits = result[1] as bool;
 
@@ -308,7 +314,7 @@ class _AutoSizeTextState extends State<AutoSizeText> {
   }
 
   List<Object> _calculateFontSize(
-      BoxConstraints size, TextStyle? style, int? maxLines) {
+      BoxConstraints size, TextStyle style, int? maxLines, double userScale) {
     final span = TextSpan(
       style: widget.textSpan?.style ?? style,
       text: widget.textSpan?.text ?? widget.data,
@@ -316,19 +322,13 @@ class _AutoSizeTextState extends State<AutoSizeText> {
       recognizer: widget.textSpan?.recognizer,
     );
 
-    // Reads the ambient scale as one linear factor, as auto_size_text 3.0.0
-    // does, so the fitted sizes stay the same.
-    final userScale = widget.textScaleFactor ??
-        // ignore: deprecated_member_use
-        MediaQuery.textScaleFactorOf(context);
-
     int left;
     int right;
 
     final presetFontSizes = widget.presetFontSizes?.reversed.toList();
     if (presetFontSizes == null) {
       final num defaultFontSize =
-          style!.fontSize!.clamp(widget.minFontSize, widget.maxFontSize);
+          style.fontSize!.clamp(widget.minFontSize, widget.maxFontSize);
       final defaultScale = defaultFontSize * userScale / style.fontSize!;
       if (_checkTextFits(span, defaultScale, maxLines, size)) {
         return <Object>[defaultFontSize * userScale, true];
@@ -346,9 +346,9 @@ class _AutoSizeTextState extends State<AutoSizeText> {
       final mid = (left + (right - left) / 2).floor();
       double scale;
       if (presetFontSizes == null) {
-        scale = mid * userScale * widget.stepGranularity / style!.fontSize!;
+        scale = mid * userScale * widget.stepGranularity / style.fontSize!;
       } else {
-        scale = presetFontSizes[mid] * userScale / style!.fontSize!;
+        scale = presetFontSizes[mid] * userScale / style.fontSize!;
       }
       if (_checkTextFits(span, scale, maxLines, size)) {
         left = mid + 1;
