@@ -4,7 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+// AutoSizeText still sets the deprecated Text.textScaleFactor, as 3.0.0 did,
+// so the effective size is read from it.
 double effectiveFontSize(Text text) =>
+    // ignore: deprecated_member_use
     (text.textScaleFactor ?? 1) * text.style!.fontSize!;
 
 bool doesTextFit(
@@ -24,7 +27,9 @@ bool doesTextFit(
     text: span,
     textAlign: text.textAlign ?? TextAlign.start,
     textDirection: text.textDirection,
-    textScaleFactor: text.textScaleFactor ?? 1,
+    // AutoSizeText still sets Text.textScaleFactor, as 3.0.0 did.
+    // ignore: deprecated_member_use
+    textScaler: TextScaler.linear(text.textScaleFactor ?? 1),
     maxLines: text.maxLines,
     locale: text.locale,
     strutStyle: text.strutStyle,
