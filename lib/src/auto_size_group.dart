@@ -17,6 +17,9 @@ class AutoSizeGroup {
     }
   }
 
+  double _fontSizeFor(_AutoSizeTextState text, double fontSize) =>
+      _sizes.fontSizeFor(text, fontSize);
+
   void _scheduleNotification() {
     _widgetsNotified = false;
     scheduleMicrotask(_notifyListeners);

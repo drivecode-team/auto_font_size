@@ -19,6 +19,7 @@ class _FitRequest {
     required this.textDirection,
     required this.locale,
     required this.strutStyle,
+    required this.rendering,
   });
 
   final String? data;
@@ -37,7 +38,44 @@ class _FitRequest {
   final TextDirection? textDirection;
   final Locale? locale;
   final StrutStyle? strutStyle;
+  final _TextRendering rendering;
 }
+
+// How the built Text lays out, resolved from the ambient defaults exactly as
+// Text and RichText resolve them on the oldest supported Flutter.
+@immutable
+class _TextRendering {
+  const _TextRendering({
+    required this.defaultStyle,
+    required this.boldText,
+    required this.textAlign,
+    required this.textDirection,
+    required this.locale,
+    required this.softWrap,
+    required this.overflow,
+    required this.defaultOverflow,
+    required this.textWidthBasis,
+    required this.textHeightBehavior,
+  });
+
+  final TextStyle defaultStyle;
+  final bool boldText;
+  final TextAlign textAlign;
+  final TextDirection textDirection;
+  final Locale? locale;
+  final bool softWrap;
+  final TextOverflow? overflow;
+  final TextOverflow defaultOverflow;
+  final TextWidthBasis textWidthBasis;
+  final TextHeightBehavior? textHeightBehavior;
+}
+
+typedef _TextMetrics = ({
+  Size size,
+  double minIntrinsicWidth,
+  double maxIntrinsicWidth,
+  double alphabeticBaseline,
+});
 
 class _TextFitter {
   // Whitespace where a line can break. `\s` alone would also match
@@ -48,6 +86,19 @@ class _TextFitter {
 
   void update(_FitRequest request) {
     _request = request;
+  }
+
+  // The size the search returns when no candidate fits, which is the
+  // narrowest the text can render.
+  double get smallestFontSize {
+    final request = _request;
+    final presetFontSizes = request.presetFontSizes;
+    if (presetFontSizes != null) {
+      return presetFontSizes.last * request.userScale;
+    }
+    return (request.minFontSize / request.stepGranularity).floor() *
+        request.userScale *
+        request.stepGranularity;
   }
 
   FontSizeFit fit(BoxConstraints constraints) {
@@ -70,6 +121,69 @@ class _TextFitter {
     );
   }
 
+  // Lays out the Text built at [fontSize] the way its RenderParagraph does
+  // for the same widths, so that dry and intrinsic sizes equal the real ones.
+  _TextMetrics measureRendered(
+    double fontSize, {
+    required double minWidth,
+    required double maxWidth,
+  }) {
+    final request = _request;
+    final rendering = request.rendering;
+    final data = request.data;
+    final textSpan = request.textSpan;
+
+    final textStyle = data != null
+        ? request.style.copyWith(fontSize: fontSize)
+        : request.style;
+    var style =
+        textStyle.inherit ? rendering.defaultStyle.merge(textStyle) : textStyle;
+    if (rendering.boldText) {
+      style = style.merge(const TextStyle(fontWeight: FontWeight.bold));
+    }
+    final overflow =
+        rendering.overflow ?? style.overflow ?? rendering.defaultOverflow;
+    final ellipsis = overflow == TextOverflow.ellipsis;
+
+    final painter = TextPainter(
+      text: TextSpan(
+        style: style,
+        text: data,
+        children: textSpan == null ? null : [textSpan],
+      ),
+      textAlign: rendering.textAlign,
+      textDirection: rendering.textDirection,
+      locale: rendering.locale,
+      textScaler: TextScaler.linear(
+        data != null ? 1 : fontSize / request.style.fontSize!,
+      ),
+      maxLines: request.maxLines,
+      ellipsis: ellipsis ? '\u2026' : null,
+      strutStyle: request.strutStyle,
+      textWidthBasis: rendering.textWidthBasis,
+      textHeightBehavior: rendering.textHeightBehavior,
+    );
+
+    try {
+      painter.layout(
+        minWidth: minWidth,
+        maxWidth: rendering.softWrap || ellipsis ? maxWidth : double.infinity,
+      );
+      return (
+        size: painter.size,
+        minIntrinsicWidth: painter.minIntrinsicWidth,
+        maxIntrinsicWidth: painter.maxIntrinsicWidth,
+        alphabeticBaseline:
+            painter.computeDistanceToActualBaseline(TextBaseline.alphabetic),
+      );
+    } finally {
+      painter.dispose();
+    }
+  }
+
+  // Measures as auto_size_text 3.0.0 does, not as the Text renders (left to
+  // right and left aligned by default, no Bold Text), so that the fitted
+  // sizes stay the same.
   bool _textFits(TextSpan text, double scale, BoxConstraints constraints) {
     final request = _request;
     if (!request.wrapWords) {
@@ -120,4 +234,101 @@ class _TextFitter {
       textPainter.dispose();
     }
   }
+}
+
+class _AutoSizeIntrinsics extends SingleChildRenderObjectWidget {
+  const _AutoSizeIntrinsics({
+    required this.fitter,
+    required this.state,
+    required super.child,
+  });
+
+  final _TextFitter fitter;
+  final _AutoSizeTextState state;
+
+  @override
+  _RenderAutoSizeIntrinsics createRenderObject(BuildContext context) =>
+      _RenderAutoSizeIntrinsics(fitter, state);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderAutoSizeIntrinsics renderObject,
+  ) {
+    // A build may change the fitter's request or the group size without
+    // changing the constraints, so the intrinsic and dry sizes cached by
+    // this box and its ancestors are stale.
+    renderObject
+      ..fitter = fitter
+      ..state = state
+      ..markNeedsLayout();
+  }
+}
+
+// Answers the intrinsic and dry layout queries that the LayoutBuilder below
+// cannot answer, with the size the next layout will give the text.
+class _RenderAutoSizeIntrinsics extends RenderProxyBox
+    with RelayoutWhenSystemFontsChangeMixin {
+  _RenderAutoSizeIntrinsics(this.fitter, this.state);
+
+  _TextFitter fitter;
+  _AutoSizeTextState state;
+
+  // Queries may ask about constraints that are never laid out, so they only
+  // apply the group the way the next layout will and never update it.
+  double _renderedFontSize(double fontSize) =>
+      state.widget.group?._fontSizeFor(state, fontSize) ?? fontSize;
+
+  _TextMetrics _measureFitted(BoxConstraints constraints) {
+    final fontSize = fitter.fit(constraints).fontSize;
+    return fitter.measureRendered(
+      _renderedFontSize(fontSize),
+      minWidth: constraints.minWidth,
+      maxWidth: constraints.maxWidth,
+    );
+  }
+
+  @override
+  double computeMinIntrinsicWidth(double height) => fitter
+      .measureRendered(
+        _renderedFontSize(fitter.smallestFontSize),
+        minWidth: 0,
+        maxWidth: double.infinity,
+      )
+      .minIntrinsicWidth;
+
+  @override
+  double computeMaxIntrinsicWidth(double height) =>
+      _measureFitted(BoxConstraints(maxHeight: height)).maxIntrinsicWidth;
+
+  @override
+  double computeMinIntrinsicHeight(double width) => _intrinsicHeight(width);
+
+  @override
+  double computeMaxIntrinsicHeight(double width) => _intrinsicHeight(width);
+
+  double _intrinsicHeight(double width) {
+    final fontSize = fitter.fit(BoxConstraints(maxWidth: width)).fontSize;
+    return fitter
+        .measureRendered(
+          _renderedFontSize(fontSize),
+          minWidth: width,
+          maxWidth: width,
+        )
+        .size
+        .height;
+  }
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) =>
+      constraints.constrain(_measureFitted(constraints).size);
+
+  // Like RenderParagraph, which reports its alphabetic baseline for both
+  // baselines.
+  @override
+  double? computeDryBaseline(
+    BoxConstraints constraints,
+    TextBaseline baseline,
+  ) =>
+      _measureFitted(constraints).alphabeticBaseline;
 }

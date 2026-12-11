@@ -274,26 +274,46 @@ class _AutoSizeTextState extends State<AutoSizeText> {
       textDirection: widget.textDirection,
       locale: widget.locale,
       strutStyle: widget.strutStyle,
+      rendering: _TextRendering(
+        defaultStyle: defaultTextStyle.style,
+        boldText: MediaQuery.boldTextOf(context),
+        textAlign:
+            widget.textAlign ?? defaultTextStyle.textAlign ?? TextAlign.start,
+        textDirection: widget.textDirection ??
+            Directionality.maybeOf(context) ??
+            TextDirection.ltr,
+        locale: widget.locale ?? Localizations.maybeLocaleOf(context),
+        softWrap: widget.softWrap ?? defaultTextStyle.softWrap,
+        overflow: widget.overflow,
+        defaultOverflow: defaultTextStyle.overflow,
+        textWidthBasis: defaultTextStyle.textWidthBasis,
+        textHeightBehavior: defaultTextStyle.textHeightBehavior ??
+            DefaultTextHeightBehavior.maybeOf(context),
+      ),
     ));
 
-    return LayoutBuilder(builder: (context, constraints) {
-      final (:fontSize, :textFits) = _fitter.fit(constraints);
+    return _AutoSizeIntrinsics(
+      fitter: _fitter,
+      state: this,
+      child: LayoutBuilder(builder: (context, constraints) {
+        final (:fontSize, :textFits) = _fitter.fit(constraints);
 
-      Widget text;
+        Widget text;
 
-      if (widget.group != null) {
-        widget.group!._updateFontSize(this, fontSize);
-        text = _buildText(widget.group!._fontSize, style, maxLines);
-      } else {
-        text = _buildText(fontSize, style, maxLines);
-      }
+        if (widget.group != null) {
+          widget.group!._updateFontSize(this, fontSize);
+          text = _buildText(widget.group!._fontSize, style, maxLines);
+        } else {
+          text = _buildText(fontSize, style, maxLines);
+        }
 
-      if (widget.overflowReplacement != null && !textFits) {
-        return widget.overflowReplacement!;
-      } else {
-        return text;
-      }
-    });
+        if (widget.overflowReplacement != null && !textFits) {
+          return widget.overflowReplacement!;
+        } else {
+          return text;
+        }
+      }),
+    );
   }
 
   void _validateProperties(TextStyle style, int? maxLines) {

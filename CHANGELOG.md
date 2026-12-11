@@ -9,6 +9,7 @@
 ### Fixed
 - The `TextPainter`s used to measure text are disposed, also when layout throws ([simc/auto_size_text#150](https://github.com/simc/auto_size_text/issues/150); thanks to Thiago Marcos P. Santos and saimskywalker, [simc/auto_size_text#160](https://github.com/simc/auto_size_text/pull/160)).
 - With `wrapWords: false`, words joined by a non-breaking space (U+00A0, U+2007, U+202F, U+FEFF) are measured as one word, so the text shrinks until it fits instead of breaking inside it ([simc/auto_size_text#142](https://github.com/simc/auto_size_text/issues/142); thanks to saimskywalker, [simc/auto_size_text#157](https://github.com/simc/auto_size_text/pull/157)).
+- `AutoSizeText` now reports intrinsic and dry layout sizes, so it works inside `Chip`, `DataTable`, `IntrinsicHeight`, `IntrinsicWidth`, `Table` and wide `AlertDialog`s instead of asserting in debug mode and rendering a collapsed or clipped label in release mode ([simc/auto_size_text#77](https://github.com/simc/auto_size_text/issues/77), [#30](https://github.com/simc/auto_size_text/issues/30), [#28](https://github.com/simc/auto_size_text/issues/28), [#37](https://github.com/simc/auto_size_text/issues/37), [#129](https://github.com/simc/auto_size_text/issues/129), [#147](https://github.com/simc/auto_size_text/issues/147)). Based on [simc/auto_size_text#155](https://github.com/simc/auto_size_text/pull/155) by saimskywalker.
 
 ## 3.0.0
 - Upgraded to null safety

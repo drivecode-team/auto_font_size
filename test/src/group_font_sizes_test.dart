@@ -216,6 +216,87 @@ void main() {
       });
     });
 
+    group('fontSizeFor', () {
+      test('of the only member is the size asked about', () {
+        sizes
+          ..add('a')
+          ..update('a', 12);
+
+        expect(sizes.fontSizeFor('a', 20), 20);
+        expect(sizes.fontSizeFor('a', 10), 10);
+      });
+
+      test('is the smallest of the size and the other members\' sizes', () {
+        sizes
+          ..add('a')
+          ..add('b')
+          ..add('c')
+          ..update('b', 18)
+          ..update('c', 16);
+
+        expect(sizes.fontSizeFor('a', 20), 16);
+        expect(sizes.fontSizeFor('a', 14), 14);
+      });
+
+      test('ignores the size the member recorded before', () {
+        sizes
+          ..add('a')
+          ..add('b')
+          ..update('a', 12)
+          ..update('b', 18);
+
+        expect(sizes.fontSizeFor('a', 20), 18);
+      });
+
+      test('ignores members without a size', () {
+        sizes
+          ..add('a')
+          ..add('b');
+
+        expect(sizes.fontSizeFor('a', 20), 20);
+      });
+
+      test('records nothing', () {
+        sizes
+          ..add('a')
+          ..add('b')
+          ..update('a', 12)
+          ..update('b', 18)
+          ..fontSizeFor('a', 8)
+          ..fontSizeFor('b', 8);
+
+        expect(sizes.fontSize, 12);
+        expect(sizes.update('b', 30), isFalse);
+        expect(sizes.update('a', 20), isTrue);
+        expect(sizes.fontSize, 20);
+      });
+
+      test('predicts fontSize after the update over 2,000 random updates', () {
+        final random = Random(7);
+        const candidateSizes = [8.0, 10.0, 12.0, 12.0, 14.0, 20.0];
+        final sizes = GroupFontSizes<int>();
+        for (var member = 0; member < 4; member++) {
+          sizes.add(member);
+        }
+
+        for (var operation = 0; operation < 2000; operation++) {
+          final member = random.nextInt(4);
+          final size = random.nextInt(10) == 0
+              ? double.infinity
+              : candidateSizes[random.nextInt(candidateSizes.length)];
+
+          final predicted = sizes.fontSizeFor(member, size);
+          sizes.update(member, size);
+
+          expect(
+            sizes.fontSize,
+            predicted,
+            reason: 'operation $operation: update $member to $size',
+          );
+        }
+      });
+    });
+
     group('members', () {
       test('keep registration order regardless of update order', () {
         sizes

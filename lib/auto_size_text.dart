@@ -4,6 +4,7 @@ library;
 
 import 'dart:async';
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
 import 'src/font_size_search.dart';

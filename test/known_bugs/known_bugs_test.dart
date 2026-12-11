@@ -9,62 +9,7 @@ import '../helpers/scalers.dart';
 // fix for that bug turns its test red on purpose: replace it then with a
 // regression test that asserts the correct behaviour.
 
-const _intrinsicsError =
-    'LayoutBuilder does not support returning intrinsic dimensions.';
-
 void main() {
-  group('intrinsic parents (simc/auto_size_text#77)', () {
-    testWidgets('IntrinsicHeight around a Row throws', (tester) async {
-      final errors = await collectErrors(() async {
-        await pumpAutoSize(
-          tester,
-          IntrinsicHeight(
-            child: Row(
-              children: [
-                Expanded(child: AutoSizeText('Hello row', maxLines: 1)),
-              ],
-            ),
-          ),
-          width: 300,
-        );
-      });
-
-      expect(errors, isNotEmpty);
-      expect(errors.first.exceptionAsString(), contains(_intrinsicsError));
-    });
-
-    testWidgets('IntrinsicWidth under a loose width throws', (tester) async {
-      final errors = await collectErrors(() async {
-        await pumpAutoSize(
-          tester,
-          ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: 100),
-            child: IntrinsicWidth(child: AutoSizeText('Hello', maxLines: 1)),
-          ),
-        );
-      });
-
-      expect(errors, isNotEmpty);
-      expect(errors.first.exceptionAsString(), contains(_intrinsicsError));
-    });
-
-    testWidgets('dry layout throws', (tester) async {
-      await pumpAutoSize(tester, AutoSizeText('Hello'), width: 100);
-      final box = tester.renderObject<RenderBox>(find.byType(AutoSizeText));
-
-      expect(
-        () => box.getDryLayout(BoxConstraints(maxWidth: 100)),
-        throwsA(
-          isA<FlutterError>().having(
-            (error) => error.message,
-            'message',
-            contains('does not support dry layout'),
-          ),
-        ),
-      );
-    });
-  });
-
   group('nonlinear text scaling (simc/auto_size_text#140)', () {
     testWidgets('is collapsed to its nominal factor', (tester) async {
       await pumpAutoSize(
