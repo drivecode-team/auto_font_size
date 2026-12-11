@@ -386,6 +386,14 @@ class _AutoSizeTextState extends State<AutoSizeText> {
     }
   }
 
+  // Called from a frame callback, before this frame builds, so the rebuild
+  // happens in the same frame.
+  void _refit() {
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
   void _notifySync() {
     setState(() {});
   }

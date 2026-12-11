@@ -394,11 +394,15 @@ class _RenderAutoSizeIntrinsics extends RenderProxyBox
   _AutoSizeTextState state;
 
   // A font loaded at runtime changes what the text measures, so nothing the
-  // fitter remembers holds any more.
+  // fitter remembers holds any more. The text must be fitted again too: the
+  // LayoutBuilder below builds it again only for new constraints, so a text
+  // in a fixed box would keep the size it got with the fallback font
+  // (simc/auto_size_text#123).
   @override
   void systemFontsDidChange() {
     fitter.clear();
     super.systemFontsDidChange();
+    state._refit();
   }
 
   // Queries may ask about constraints that are never laid out, so they only
