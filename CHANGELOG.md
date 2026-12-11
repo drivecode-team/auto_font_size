@@ -8,6 +8,7 @@
 
 ### Fixed
 - The `TextPainter`s used to measure text are disposed, also when layout throws ([simc/auto_size_text#150](https://github.com/simc/auto_size_text/issues/150); thanks to Thiago Marcos P. Santos and saimskywalker, [simc/auto_size_text#160](https://github.com/simc/auto_size_text/pull/160)).
+- With `wrapWords: false`, words joined by a non-breaking space (U+00A0, U+2007, U+202F, U+FEFF) are measured as one word, so the text shrinks until it fits instead of breaking inside it ([simc/auto_size_text#142](https://github.com/simc/auto_size_text/issues/142); thanks to saimskywalker, [simc/auto_size_text#157](https://github.com/simc/auto_size_text/pull/157)).
 
 ## 3.0.0
 - Upgraded to null safety
