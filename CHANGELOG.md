@@ -1,4 +1,4 @@
-## 1.0.0
+## 1.0.0 – 2026-12-11
 
 First release of auto_font_size, the maintained successor of auto_size_text 3.0.0.
 
