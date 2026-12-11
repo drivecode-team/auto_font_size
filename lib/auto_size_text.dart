@@ -12,3 +12,4 @@ import 'src/group_font_sizes.dart';
 part 'src/auto_size_text.dart';
 part 'src/auto_size_group.dart';
 part 'src/auto_size_group_builder.dart';
+part 'src/auto_size_fitter.dart';

@@ -218,9 +218,7 @@ class AutoSizeText extends StatefulWidget {
 }
 
 class _AutoSizeTextState extends State<AutoSizeText> {
-  // Whitespace where a line can break. `\s` alone would also match
-  // non-breaking spaces, which must keep the words around them together.
-  static final _wordSeparator = RegExp(r'[^\S\u00A0\u2007\u202F\uFEFF]+');
+  final _fitter = _TextFitter();
 
   @override
   void initState() {
@@ -261,9 +259,25 @@ class _AutoSizeTextState extends State<AutoSizeText> {
         // ignore: deprecated_member_use
         MediaQuery.textScaleFactorOf(context);
 
-    return LayoutBuilder(builder: (context, size) {
-      final (:fontSize, :textFits) =
-          _calculateFontSize(size, style, maxLines, userScale);
+    _fitter.update(_FitRequest(
+      data: widget.data,
+      textSpan: widget.textSpan,
+      style: style,
+      maxLines: maxLines,
+      userScale: userScale,
+      minFontSize: widget.minFontSize,
+      maxFontSize: widget.maxFontSize,
+      stepGranularity: widget.stepGranularity,
+      presetFontSizes: widget.presetFontSizes,
+      wrapWords: widget.wrapWords,
+      textAlign: widget.textAlign,
+      textDirection: widget.textDirection,
+      locale: widget.locale,
+      strutStyle: widget.strutStyle,
+    ));
+
+    return LayoutBuilder(builder: (context, constraints) {
+      final (:fontSize, :textFits) = _fitter.fit(constraints);
 
       Widget text;
 
@@ -309,77 +323,6 @@ class _AutoSizeTextState extends State<AutoSizeText> {
     } else {
       assert(widget.presetFontSizes!.isNotEmpty,
           'PresetFontSizes must not be empty.');
-    }
-  }
-
-  FontSizeFit _calculateFontSize(
-      BoxConstraints size, TextStyle style, int? maxLines, double userScale) {
-    final span = TextSpan(
-      style: widget.textSpan?.style ?? style,
-      text: widget.textSpan?.text ?? widget.data,
-      children: widget.textSpan?.children,
-      recognizer: widget.textSpan?.recognizer,
-    );
-
-    return searchFontSize(
-      styleFontSize: style.fontSize!,
-      userScale: userScale,
-      minFontSize: widget.minFontSize,
-      maxFontSize: widget.maxFontSize,
-      stepGranularity: widget.stepGranularity,
-      presetFontSizes: widget.presetFontSizes,
-      fits: (scale) => _checkTextFits(span, scale, maxLines, size),
-    );
-  }
-
-  bool _checkTextFits(
-      TextSpan text, double scale, int? maxLines, BoxConstraints constraints) {
-    if (!widget.wrapWords) {
-      final words = text.toPlainText().split(_wordSeparator);
-
-      final wordWrapTextPainter = TextPainter(
-        text: TextSpan(
-          style: text.style,
-          text: words.join('\n'),
-        ),
-        textAlign: widget.textAlign ?? TextAlign.left,
-        textDirection: widget.textDirection ?? TextDirection.ltr,
-        textScaler: TextScaler.linear(scale),
-        maxLines: words.length,
-        locale: widget.locale,
-        strutStyle: widget.strutStyle,
-      );
-
-      try {
-        wordWrapTextPainter.layout(maxWidth: constraints.maxWidth);
-
-        if (wordWrapTextPainter.didExceedMaxLines ||
-            wordWrapTextPainter.width > constraints.maxWidth) {
-          return false;
-        }
-      } finally {
-        wordWrapTextPainter.dispose();
-      }
-    }
-
-    final textPainter = TextPainter(
-      text: text,
-      textAlign: widget.textAlign ?? TextAlign.left,
-      textDirection: widget.textDirection ?? TextDirection.ltr,
-      textScaler: TextScaler.linear(scale),
-      maxLines: maxLines,
-      locale: widget.locale,
-      strutStyle: widget.strutStyle,
-    );
-
-    try {
-      textPainter.layout(maxWidth: constraints.maxWidth);
-
-      return !(textPainter.didExceedMaxLines ||
-          textPainter.height > constraints.maxHeight ||
-          textPainter.width > constraints.maxWidth);
-    } finally {
-      textPainter.dispose();
     }
   }
 
