@@ -6,6 +6,8 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 
+import 'src/font_size_search.dart';
+
 part 'src/auto_size_text.dart';
 part 'src/auto_size_group.dart';
 part 'src/auto_size_group_builder.dart';

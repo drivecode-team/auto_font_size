@@ -262,9 +262,8 @@ class _AutoSizeTextState extends State<AutoSizeText> {
         MediaQuery.textScaleFactorOf(context);
 
     return LayoutBuilder(builder: (context, size) {
-      final result = _calculateFontSize(size, style, maxLines, userScale);
-      final fontSize = result[0] as double;
-      final textFits = result[1] as bool;
+      final (:fontSize, :textFits) =
+          _calculateFontSize(size, style, maxLines, userScale);
 
       Widget text;
 
@@ -313,7 +312,7 @@ class _AutoSizeTextState extends State<AutoSizeText> {
     }
   }
 
-  List<Object> _calculateFontSize(
+  FontSizeFit _calculateFontSize(
       BoxConstraints size, TextStyle style, int? maxLines, double userScale) {
     final span = TextSpan(
       style: widget.textSpan?.style ?? style,
@@ -322,54 +321,15 @@ class _AutoSizeTextState extends State<AutoSizeText> {
       recognizer: widget.textSpan?.recognizer,
     );
 
-    int left;
-    int right;
-
-    final presetFontSizes = widget.presetFontSizes?.reversed.toList();
-    if (presetFontSizes == null) {
-      final num defaultFontSize =
-          style.fontSize!.clamp(widget.minFontSize, widget.maxFontSize);
-      final defaultScale = defaultFontSize * userScale / style.fontSize!;
-      if (_checkTextFits(span, defaultScale, maxLines, size)) {
-        return <Object>[defaultFontSize * userScale, true];
-      }
-
-      left = (widget.minFontSize / widget.stepGranularity).floor();
-      right = (defaultFontSize / widget.stepGranularity).ceil();
-    } else {
-      left = 0;
-      right = presetFontSizes.length - 1;
-    }
-
-    var lastValueFits = false;
-    while (left <= right) {
-      final mid = (left + (right - left) / 2).floor();
-      double scale;
-      if (presetFontSizes == null) {
-        scale = mid * userScale * widget.stepGranularity / style.fontSize!;
-      } else {
-        scale = presetFontSizes[mid] * userScale / style.fontSize!;
-      }
-      if (_checkTextFits(span, scale, maxLines, size)) {
-        left = mid + 1;
-        lastValueFits = true;
-      } else {
-        right = mid - 1;
-      }
-    }
-
-    if (!lastValueFits) {
-      right += 1;
-    }
-
-    double fontSize;
-    if (presetFontSizes == null) {
-      fontSize = right * userScale * widget.stepGranularity;
-    } else {
-      fontSize = presetFontSizes[right] * userScale;
-    }
-
-    return <Object>[fontSize, lastValueFits];
+    return searchFontSize(
+      styleFontSize: style.fontSize!,
+      userScale: userScale,
+      minFontSize: widget.minFontSize,
+      maxFontSize: widget.maxFontSize,
+      stepGranularity: widget.stepGranularity,
+      presetFontSizes: widget.presetFontSizes,
+      fits: (scale) => _checkTextFits(span, scale, maxLines, size),
+    );
   }
 
   bool _checkTextFits(
