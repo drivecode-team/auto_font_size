@@ -1,4 +1,4 @@
-part of auto_size_text;
+part of '../auto_font_size.dart';
 
 /// Flutter widget that automatically resizes text to fit perfectly within its
 /// bounds.
@@ -13,7 +13,7 @@ class AutoSizeText extends StatefulWidget {
   /// closest enclosing [DefaultTextStyle].
   const AutoSizeText(
     String this.data, {
-    Key? key,
+    super.key,
     this.textKey,
     this.style,
     this.strutStyle,
@@ -32,13 +32,12 @@ class AutoSizeText extends StatefulWidget {
     this.textScaleFactor,
     this.maxLines,
     this.semanticsLabel,
-  })  : textSpan = null,
-        super(key: key);
+  }) : textSpan = null;
 
   /// Creates a [AutoSizeText] widget with a [TextSpan].
   const AutoSizeText.rich(
     TextSpan this.textSpan, {
-    Key? key,
+    super.key,
     this.textKey,
     this.style,
     this.strutStyle,
@@ -57,8 +56,7 @@ class AutoSizeText extends StatefulWidget {
     this.textScaleFactor,
     this.maxLines,
     this.semanticsLabel,
-  })  : data = null,
-        super(key: key);
+  }) : data = null;
 
   /// Sets the key for the resulting [Text] widget.
   ///
@@ -183,9 +181,9 @@ class AutoSizeText extends StatefulWidget {
   ///
   /// This property also affects [minFontSize], [maxFontSize] and [presetFontSizes].
   ///
-  /// The value given to the constructor as textScaleFactor. If null, will
-  /// use the [MediaQueryData.textScaleFactor] obtained from the ambient
-  /// [MediaQuery], or 1.0 if there is no [MediaQuery] in scope.
+  /// The value given to the constructor as textScaleFactor. If null, the
+  /// text scale of the ambient [MediaQuery] is used as one linear factor, or
+  /// 1.0 if there is no [MediaQuery] in scope.
   final double? textScaleFactor;
 
   /// An optional maximum number of lines for the text to span, wrapping if necessary.
@@ -216,10 +214,12 @@ class AutoSizeText extends StatefulWidget {
   final String? semanticsLabel;
 
   @override
-  _AutoSizeTextState createState() => _AutoSizeTextState();
+  State<AutoSizeText> createState() => _AutoSizeTextState();
 }
 
 class _AutoSizeTextState extends State<AutoSizeText> {
+  final _fitter = _TextFitter();
+
   @override
   void initState() {
     super.initState();
@@ -239,40 +239,86 @@ class _AutoSizeTextState extends State<AutoSizeText> {
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(builder: (context, size) {
-      final defaultTextStyle = DefaultTextStyle.of(context);
+    final defaultTextStyle = DefaultTextStyle.of(context);
 
-      var style = widget.style;
-      if (widget.style == null || widget.style!.inherit) {
-        style = defaultTextStyle.style.merge(widget.style);
-      }
-      if (style!.fontSize == null) {
-        style = style.copyWith(fontSize: AutoSizeText._defaultFontSize);
-      }
+    final widgetStyle = widget.style;
+    final mergedStyle = widgetStyle == null || widgetStyle.inherit
+        ? defaultTextStyle.style.merge(widgetStyle)
+        : widgetStyle;
+    final styleFontSize = mergedStyle.fontSize;
+    final startFontSize = fittableFontSize(
+      styleFontSize,
+      fallback: AutoSizeText._defaultFontSize,
+    );
+    final style = startFontSize == styleFontSize
+        ? mergedStyle
+        : mergedStyle.copyWith(fontSize: startFontSize);
 
-      final maxLines = widget.maxLines ?? defaultTextStyle.maxLines;
+    final maxLines = widget.maxLines ?? defaultTextStyle.maxLines;
 
-      _validateProperties(style, maxLines);
+    _validateProperties(mergedStyle, maxLines);
 
-      final result = _calculateFontSize(size, style, maxLines);
-      final fontSize = result[0] as double;
-      final textFits = result[1] as bool;
+    // Reads the ambient scale as one linear factor, as auto_size_text 3.0.0
+    // does, so the fitted sizes stay the same.
+    final userScale = widget.textScaleFactor ??
+        // ignore: deprecated_member_use
+        MediaQuery.textScaleFactorOf(context);
 
-      Widget text;
+    _fitter.update(_FitRequest(
+      data: widget.data,
+      textSpan: widget.textSpan,
+      style: style,
+      maxLines: maxLines,
+      userScale: userScale,
+      minFontSize: widget.minFontSize,
+      maxFontSize: widget.maxFontSize,
+      stepGranularity: widget.stepGranularity,
+      presetFontSizes: widget.presetFontSizes,
+      wrapWords: widget.wrapWords,
+      textAlign: widget.textAlign,
+      textDirection: widget.textDirection,
+      locale: widget.locale,
+      strutStyle: widget.strutStyle,
+      rendering: _TextRendering(
+        defaultStyle: defaultTextStyle.style,
+        boldText: MediaQuery.boldTextOf(context),
+        textAlign:
+            widget.textAlign ?? defaultTextStyle.textAlign ?? TextAlign.start,
+        textDirection: widget.textDirection ??
+            Directionality.maybeOf(context) ??
+            TextDirection.ltr,
+        locale: widget.locale ?? Localizations.maybeLocaleOf(context),
+        softWrap: widget.softWrap ?? defaultTextStyle.softWrap,
+        overflow: widget.overflow,
+        defaultOverflow: defaultTextStyle.overflow,
+        textWidthBasis: defaultTextStyle.textWidthBasis,
+        textHeightBehavior: defaultTextStyle.textHeightBehavior ??
+            DefaultTextHeightBehavior.maybeOf(context),
+      ),
+    ));
 
-      if (widget.group != null) {
-        widget.group!._updateFontSize(this, fontSize);
-        text = _buildText(widget.group!._fontSize, style, maxLines);
-      } else {
-        text = _buildText(fontSize, style, maxLines);
-      }
+    return _AutoSizeIntrinsics(
+      fitter: _fitter,
+      state: this,
+      child: LayoutBuilder(builder: (context, constraints) {
+        final (:fontSize, :textFits) = _fitter.fit(constraints);
 
-      if (widget.overflowReplacement != null && !textFits) {
-        return widget.overflowReplacement!;
-      } else {
-        return text;
-      }
-    });
+        Widget text;
+
+        if (widget.group != null) {
+          widget.group!._updateFontSize(this, fontSize);
+          text = _buildText(widget.group!._fontSize, style, maxLines);
+        } else {
+          text = _buildText(fontSize, style, maxLines);
+        }
+
+        if (widget.overflowReplacement != null && !textFits) {
+          return widget.overflowReplacement!;
+        } else {
+          return text;
+        }
+      }),
+    );
   }
 
   void _validateProperties(TextStyle style, int? maxLines) {
@@ -283,132 +329,19 @@ class _AutoSizeTextState extends State<AutoSizeText> {
     assert(widget.key == null || widget.key != widget.textKey,
         'Key and textKey must not be equal.');
 
-    if (widget.presetFontSizes == null) {
-      assert(
-          widget.stepGranularity >= 0.1,
-          'StepGranularity must be greater than or equal to 0.1. It is not a '
-          'good idea to resize the font with a higher accuracy.');
-      assert(widget.minFontSize >= 0,
-          'MinFontSize must be greater than or equal to 0.');
-      assert(widget.maxFontSize > 0, 'MaxFontSize has to be greater than 0.');
-      assert(widget.minFontSize <= widget.maxFontSize,
-          'MinFontSize must be smaller or equal than maxFontSize.');
-      assert(widget.minFontSize / widget.stepGranularity % 1 == 0,
-          'MinFontSize must be a multiple of stepGranularity.');
-      if (widget.maxFontSize != double.infinity) {
-        assert(widget.maxFontSize / widget.stepGranularity % 1 == 0,
-            'MaxFontSize must be a multiple of stepGranularity.');
-      }
-    } else {
-      assert(widget.presetFontSizes!.isNotEmpty,
-          'PresetFontSizes must not be empty.');
-    }
-  }
-
-  List _calculateFontSize(
-      BoxConstraints size, TextStyle? style, int? maxLines) {
-    final span = TextSpan(
-      style: widget.textSpan?.style ?? style,
-      text: widget.textSpan?.text ?? widget.data,
-      children: widget.textSpan?.children,
-      recognizer: widget.textSpan?.recognizer,
+    assert(
+      _fontSizeLimitsError(style) == null,
+      _fontSizeLimitsError(style),
     );
-
-    final userScale =
-        widget.textScaleFactor ?? MediaQuery.textScaleFactorOf(context);
-
-    int left;
-    int right;
-
-    final presetFontSizes = widget.presetFontSizes?.reversed.toList();
-    if (presetFontSizes == null) {
-      final num defaultFontSize =
-          style!.fontSize!.clamp(widget.minFontSize, widget.maxFontSize);
-      final defaultScale = defaultFontSize * userScale / style.fontSize!;
-      if (_checkTextFits(span, defaultScale, maxLines, size)) {
-        return <Object>[defaultFontSize * userScale, true];
-      }
-
-      left = (widget.minFontSize / widget.stepGranularity).floor();
-      right = (defaultFontSize / widget.stepGranularity).ceil();
-    } else {
-      left = 0;
-      right = presetFontSizes.length - 1;
-    }
-
-    var lastValueFits = false;
-    while (left <= right) {
-      final mid = (left + (right - left) / 2).floor();
-      double scale;
-      if (presetFontSizes == null) {
-        scale = mid * userScale * widget.stepGranularity / style!.fontSize!;
-      } else {
-        scale = presetFontSizes[mid] * userScale / style!.fontSize!;
-      }
-      if (_checkTextFits(span, scale, maxLines, size)) {
-        left = mid + 1;
-        lastValueFits = true;
-      } else {
-        right = mid - 1;
-      }
-    }
-
-    if (!lastValueFits) {
-      right += 1;
-    }
-
-    double fontSize;
-    if (presetFontSizes == null) {
-      fontSize = right * userScale * widget.stepGranularity;
-    } else {
-      fontSize = presetFontSizes[right] * userScale;
-    }
-
-    return <Object>[fontSize, lastValueFits];
   }
 
-  bool _checkTextFits(
-      TextSpan text, double scale, int? maxLines, BoxConstraints constraints) {
-    if (!widget.wrapWords) {
-      final words = text.toPlainText().split(RegExp('\\s+'));
-
-      final wordWrapTextPainter = TextPainter(
-        text: TextSpan(
-          style: text.style,
-          text: words.join('\n'),
-        ),
-        textAlign: widget.textAlign ?? TextAlign.left,
-        textDirection: widget.textDirection ?? TextDirection.ltr,
-        textScaleFactor: scale,
-        maxLines: words.length,
-        locale: widget.locale,
-        strutStyle: widget.strutStyle,
+  String? _fontSizeLimitsError(TextStyle style) => fontSizeLimitsError(
+        styleFontSize: style.fontSize,
+        minFontSize: widget.minFontSize,
+        maxFontSize: widget.maxFontSize,
+        stepGranularity: widget.stepGranularity,
+        presetFontSizes: widget.presetFontSizes,
       );
-
-      wordWrapTextPainter.layout(maxWidth: constraints.maxWidth);
-
-      if (wordWrapTextPainter.didExceedMaxLines ||
-          wordWrapTextPainter.width > constraints.maxWidth) {
-        return false;
-      }
-    }
-
-    final textPainter = TextPainter(
-      text: text,
-      textAlign: widget.textAlign ?? TextAlign.left,
-      textDirection: widget.textDirection ?? TextDirection.ltr,
-      textScaleFactor: scale,
-      maxLines: maxLines,
-      locale: widget.locale,
-      strutStyle: widget.strutStyle,
-    );
-
-    textPainter.layout(maxWidth: constraints.maxWidth);
-
-    return !(textPainter.didExceedMaxLines ||
-        textPainter.height > constraints.maxHeight ||
-        textPainter.width > constraints.maxWidth);
-  }
 
   Widget _buildText(double fontSize, TextStyle style, int? maxLines) {
     if (widget.data != null) {
@@ -422,6 +355,9 @@ class _AutoSizeTextState extends State<AutoSizeText> {
         locale: widget.locale,
         softWrap: widget.softWrap,
         overflow: widget.overflow,
+        // Apps read Text.textScaleFactor in their tests, as with
+        // auto_size_text 3.0.0, so it is still set.
+        // ignore: deprecated_member_use
         textScaleFactor: 1,
         maxLines: maxLines,
         semanticsLabel: widget.semanticsLabel,
@@ -437,10 +373,21 @@ class _AutoSizeTextState extends State<AutoSizeText> {
         locale: widget.locale,
         softWrap: widget.softWrap,
         overflow: widget.overflow,
+        // Apps read Text.textScaleFactor in their tests, as with
+        // auto_size_text 3.0.0, so it is still set.
+        // ignore: deprecated_member_use
         textScaleFactor: fontSize / style.fontSize!,
         maxLines: maxLines,
         semanticsLabel: widget.semanticsLabel,
       );
+    }
+  }
+
+  // Called from a frame callback, before this frame builds, so the rebuild
+  // happens in the same frame.
+  void _refit() {
+    if (mounted) {
+      setState(() {});
     }
   }
 

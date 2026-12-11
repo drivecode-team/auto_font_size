@@ -1,34 +1,28 @@
-part of auto_size_text;
+part of '../auto_font_size.dart';
 
 /// Controller to synchronize the fontSize of multiple AutoSizeTexts.
 class AutoSizeGroup {
-  final _listeners = <_AutoSizeTextState, double>{};
+  final _sizes = GroupFontSizes<_AutoSizeTextState>();
   var _widgetsNotified = false;
-  var _fontSize = double.infinity;
+
+  double get _fontSize => _sizes.fontSize;
 
   void _register(_AutoSizeTextState text) {
-    _listeners[text] = double.infinity;
+    _sizes.add(text);
   }
 
   void _updateFontSize(_AutoSizeTextState text, double maxFontSize) {
-    final oldFontSize = _fontSize;
-    if (maxFontSize <= _fontSize) {
-      _fontSize = maxFontSize;
-      _listeners[text] = maxFontSize;
-    } else if (_listeners[text] == _fontSize) {
-      _listeners[text] = maxFontSize;
-      _fontSize = double.infinity;
-      for (final size in _listeners.values) {
-        if (size < _fontSize) _fontSize = size;
-      }
-    } else {
-      _listeners[text] = maxFontSize;
+    if (_sizes.update(text, maxFontSize)) {
+      _scheduleNotification();
     }
+  }
 
-    if (oldFontSize != _fontSize) {
-      _widgetsNotified = false;
-      scheduleMicrotask(_notifyListeners);
-    }
+  double _fontSizeFor(_AutoSizeTextState text, double fontSize) =>
+      _sizes.fontSizeFor(text, fontSize);
+
+  void _scheduleNotification() {
+    _widgetsNotified = false;
+    scheduleMicrotask(_notifyListeners);
   }
 
   void _notifyListeners() {
@@ -38,7 +32,7 @@ class AutoSizeGroup {
       _widgetsNotified = true;
     }
 
-    for (final textState in _listeners.keys) {
+    for (final textState in _sizes.members) {
       if (textState.mounted) {
         textState._notifySync();
       }
@@ -46,7 +40,8 @@ class AutoSizeGroup {
   }
 
   void _remove(_AutoSizeTextState text) {
-    _updateFontSize(text, double.infinity);
-    _listeners.remove(text);
+    if (_sizes.remove(text)) {
+      _scheduleNotification();
+    }
   }
 }

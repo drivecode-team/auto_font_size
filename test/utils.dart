@@ -1,11 +1,13 @@
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+// AutoSizeText still sets the deprecated Text.textScaleFactor, as 3.0.0 did,
+// so the effective size is read from it.
 double effectiveFontSize(Text text) =>
+    // ignore: deprecated_member_use
     (text.textScaleFactor ?? 1) * text.style!.fontSize!;
 
 bool doesTextFit(
@@ -25,7 +27,9 @@ bool doesTextFit(
     text: span,
     textAlign: text.textAlign ?? TextAlign.start,
     textDirection: text.textDirection,
-    textScaleFactor: text.textScaleFactor ?? 1,
+    // AutoSizeText still sets Text.textScaleFactor, as 3.0.0 did.
+    // ignore: deprecated_member_use
+    textScaler: TextScaler.linear(text.textScaleFactor ?? 1),
     maxLines: text.maxLines,
     locale: text.locale,
     strutStyle: text.strutStyle,
@@ -40,7 +44,7 @@ bool doesTextFit(
 
 bool prepared = false;
 
-Future prepareTests(WidgetTester tester) async {
+Future<void> prepareTests(WidgetTester tester) async {
   if (prepared) {
     return;
   }
@@ -54,7 +58,7 @@ Future prepareTests(WidgetTester tester) async {
   await fontLoader.load();
 }
 
-Future pump({
+Future<void> pump({
   required WidgetTester tester,
   required Widget widget,
 }) async {
@@ -76,7 +80,7 @@ Future<Text> pumpAndGetText({
   return tester.widget<Text>(find.byType(Text));
 }
 
-Future pumpAndExpectFontSize({
+Future<void> pumpAndExpectFontSize({
   required WidgetTester tester,
   required double expectedFontSize,
   required Widget widget,
@@ -91,7 +95,7 @@ RichText getRichText(WidgetTester tester) =>
 class OverflowNotifier extends StatelessWidget {
   final VoidCallback overflowCallback;
 
-  OverflowNotifier(this.overflowCallback);
+  const OverflowNotifier(this.overflowCallback, {super.key});
 
   @override
   Widget build(BuildContext context) {
