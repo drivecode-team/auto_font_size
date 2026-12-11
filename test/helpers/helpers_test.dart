@@ -1,6 +1,8 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'intrinsics.dart';
 import 'pump.dart';
 import 'scalers.dart';
 import 'text_painter_counter.dart';
@@ -124,6 +126,58 @@ void main() {
         FlutterError.reportError(FlutterErrorDetails(exception: 'second'));
       });
       expect(errors.map((error) => error.exception), ['first', 'second']);
+    });
+  });
+
+  group('collectErrorsCheckingIntrinsics', () {
+    testWidgets('checks intrinsics only while the body runs', (tester) async {
+      var checking = false;
+      final errors = await collectErrorsCheckingIntrinsics(() async {
+        checking = debugCheckIntrinsicSizes;
+        FlutterError.reportError(FlutterErrorDetails(exception: 'reported'));
+      });
+
+      expect(checking, isTrue);
+      expect(debugCheckIntrinsicSizes, isFalse);
+      expect(summaries(errors), ['reported']);
+    });
+
+    testWidgets('turns the checks off when the body throws', (tester) async {
+      await expectLater(
+        collectErrorsCheckingIntrinsics(() async => throw StateError('body')),
+        throwsStateError,
+      );
+      expect(debugCheckIntrinsicSizes, isFalse);
+    });
+  });
+
+  group('realBaseline', () {
+    testWidgets('reads the baselines of a laid-out Text', (tester) async {
+      await pumpAutoSize(
+        tester,
+        const Text('X', style: TextStyle(fontSize: 20)),
+      );
+      final paragraph = tester.renderObject<RenderBox>(find.byType(RichText));
+
+      // The test font has an ascent of 0.75 em.
+      expect(realBaseline(paragraph, TextBaseline.alphabetic), 15);
+      expect(RenderObject.debugCheckingIntrinsics, isFalse);
+    });
+  });
+
+  group('markSubtreeDirty', () {
+    testWidgets('marks the root and its descendants', (tester) async {
+      await pumpAutoSize(tester, const Text('X'), width: 100);
+      final root = tester.renderObject<RenderBox>(find.byType(SizedBox));
+      final paragraph = tester.renderObject<RenderBox>(find.byType(RichText));
+
+      markSubtreeDirty(root);
+
+      expect(root.debugNeedsLayout, isTrue);
+      expect(paragraph.debugNeedsLayout, isTrue);
+      expect(paragraph.debugNeedsPaint, isTrue);
+      await tester.pump();
+      expect(paragraph.debugNeedsLayout, isFalse);
     });
   });
 }
