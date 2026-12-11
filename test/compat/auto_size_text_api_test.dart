@@ -123,6 +123,58 @@ void main() {
       });
     });
 
+    group('widget tree', () {
+      // Apps find the built Text by type, by textKey and through the
+      // LayoutBuilder in their tests, so each must stay exactly one per
+      // AutoSizeText.
+      testWidgets(
+          'has one LayoutBuilder, one Text and one textKey per AutoSizeText',
+          (tester) async {
+        const textKeys = [
+          ValueKey('plain'),
+          ValueKey('rich'),
+          ValueKey('grouped'),
+        ];
+        await pumpAutoSize(
+          tester,
+          Column(
+            children: [
+              AutoSizeText('Plain text', textKey: textKeys[0]),
+              AutoSizeText.rich(
+                TextSpan(text: 'Rich text'),
+                textKey: textKeys[1],
+              ),
+              AutoSizeText(
+                'Grouped text',
+                textKey: textKeys[2],
+                group: AutoSizeGroup(),
+              ),
+            ],
+          ),
+          width: 300,
+        );
+
+        final autoSizeTexts = find.byType(AutoSizeText).evaluate().toList();
+        expect(autoSizeTexts, hasLength(3));
+        for (final (index, element) in autoSizeTexts.indexed) {
+          final autoSizeText = find.byWidget(element.widget);
+          for (final finder in [
+            find.byType(LayoutBuilder),
+            find.byType(Text),
+            find.byKey(textKeys[index]),
+          ]) {
+            expect(
+              find.descendant(of: autoSizeText, matching: finder),
+              findsOneWidget,
+            );
+          }
+        }
+        expect(find.byType(LayoutBuilder), findsNWidgets(3));
+        expect(find.byType(Text), findsNWidgets(3));
+        expect(tester.takeException(), isNull);
+      });
+    });
+
     group('style', () {
       testWidgets('sets the font size and reaches the paragraph',
           (tester) async {
