@@ -38,7 +38,18 @@ jobs:
         run: dart format --output=none --set-exit-if-changed lib test example
 
       - name: Analyze
+        if: matrix.name != 'stable'
         run: flutter analyze --fatal-infos
+
+      # Newer Flutter deprecates importing package:flutter/material.dart and
+      # cupertino.dart. Tests and the example need them while the package
+      # supports Flutter 3.27, so on the latest stable only lib/ must be free
+      # of infos.
+      - name: Analyze (latest stable)
+        if: matrix.name == 'stable'
+        run: |
+          flutter analyze --fatal-infos lib
+          flutter analyze --no-fatal-infos
 
       - name: Test
         run: flutter test --test-randomize-ordering-seed random
