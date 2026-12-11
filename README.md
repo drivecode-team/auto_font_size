@@ -264,6 +264,14 @@ AutoSizeText.rich(
 DataColumn(label: Expanded(child: AutoSizeText('Name', maxLines: 1)))
 ```
 
+### Shrinking label in a narrow Chip
+
+In a `Chip` with limited width, a label that shrinks can make the chip a few pixels taller than a `Text` label at the same font size, with the text slightly above the centre. `Chip` measures the label at the whole chip width, where it fits a larger font size, and keeps that taller height when it lays the label out in the narrower space left for it. Give the label a fixed width that fits inside the chip, so it is measured and laid out at the same width:
+
+```dart
+Chip(label: SizedBox(width: 100, child: AutoSizeText('Long label', maxLines: 1)))
+```
+
 ### overflowReplacement inside intrinsic parents
 
 `IntrinsicHeight` and other parents that ask for intrinsic sizes do so before the replacement is built. They get the size of the text at its smallest font size, and the replacement is laid out in that space.
