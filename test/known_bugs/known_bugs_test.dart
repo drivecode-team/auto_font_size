@@ -1,7 +1,8 @@
 import 'package:auto_font_size/auto_font_size.dart';
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../helpers/material_host.dart';
 import '../helpers/pump.dart';
 import '../helpers/scalers.dart';
 
@@ -91,6 +92,85 @@ void main() {
 
       expect(errors, isNotEmpty);
       expect(errors.first.exceptionAsString(), contains('dimensions != null'));
+    });
+  });
+
+  group('a shrinking label in a Chip of constrained width', () {
+    // Chip asks for its label's dry layout at the whole chip width, then lays
+    // the label out narrower with that height as the minimum. A Text label is
+    // as tall at both widths. An AutoSizeText label fits a larger font size at
+    // the wider width, so its box keeps that taller line. The second test
+    // checks the workaround in the README and stays green after a fix.
+    const label = 'ABCDEFGHIJ';
+    Widget chip(Widget label) =>
+        Center(child: SizedBox(width: 150, child: Chip(label: label)));
+
+    Future<double> labelHeight(WidgetTester tester, Widget label) async {
+      await pumpMaterial(tester, chip(label));
+      return paragraphOf(tester, find.byType(Chip)).size.height;
+    }
+
+    testWidgets('keeps the height of the size fitted to the chip width',
+        (tester) async {
+      final height = await labelHeight(
+        tester,
+        AutoSizeText(
+          label,
+          style: TextStyle(fontSize: 14),
+          minFontSize: 6,
+          maxLines: 1,
+        ),
+      );
+      expect(effectiveFontSize(tester), 11);
+
+      final fittedToChipWidth = await labelHeight(
+        tester,
+        const Text(label, style: TextStyle(fontSize: 14), maxLines: 1),
+      );
+      final textAtChosenSize = await labelHeight(
+        tester,
+        const Text(label, style: TextStyle(fontSize: 11), maxLines: 1),
+      );
+
+      expect(
+        height,
+        fittedToChipWidth,
+        reason: "Flutter's Chip takes the label height from a dry layout at "
+            'the whole chip width. If Chip asks at the width the label gets, '
+            'this turns red: flip it to expect the Text height.',
+      );
+      expect(height, greaterThan(textAtChosenSize));
+    });
+
+    testWidgets('with a fixed width is as tall as a Text label',
+        (tester) async {
+      final height = await labelHeight(
+        tester,
+        SizedBox(
+          width: 100,
+          child: AutoSizeText(
+            label,
+            style: TextStyle(fontSize: 14),
+            minFontSize: 6,
+            maxLines: 1,
+          ),
+        ),
+      );
+      final fontSize = effectiveFontSize(tester);
+      expect(fontSize, lessThan(14));
+
+      final textHeight = await labelHeight(
+        tester,
+        SizedBox(
+          width: 100,
+          child: Text(
+            label,
+            style: TextStyle(fontSize: fontSize),
+            maxLines: 1,
+          ),
+        ),
+      );
+      expect(height, textHeight);
     });
   });
 }
