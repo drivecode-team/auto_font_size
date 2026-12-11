@@ -59,7 +59,8 @@ void main() {
 
         testWidgets(
             'inside $name at scale $scaleName gives the chip a dry layout '
-            'and baseline equal to its layout', (tester) async {
+            'equal to its layout and a dry baseline like a Text label',
+            (tester) async {
           final errors = await collectErrors(() async {
             await pumpMaterial(
               tester,
@@ -69,13 +70,35 @@ void main() {
           });
           expect(summaries(errors), isEmpty);
           final box = tester.renderObject<RenderBox>(find.byKey(_chipKey));
-          final constraints = box.constraints;
 
-          expect(box.getDryLayout(constraints), box.size);
-          expect(
-            box.getDryBaseline(constraints, TextBaseline.alphabetic),
-            realBaseline(box, TextBaseline.alphabetic),
+          expect(box.getDryLayout(box.constraints), box.size);
+          final dryBaseline = _dryBaseline(box);
+          final layoutBaseline = realBaseline(box, TextBaseline.alphabetic);
+
+          // A new subtree, so that the Text label is not measured by render
+          // objects that a failed dry baseline above left mid-computation.
+          await pumpMaterial(
+            tester,
+            Center(
+              child: KeyedSubtree(
+                key: const ValueKey('Text label'),
+                child: chip(Text(_label, maxLines: 1)),
+              ),
+            ),
+            textScaler: scaler,
           );
+          final textDryBaseline = _dryBaseline(
+            tester.renderObject<RenderBox>(find.byKey(_chipKey)),
+          );
+
+          // Flutter 3.27 has no dry baseline for Align, which chips use, so
+          // there the chip fails the same way whatever its label.
+          if (textDryBaseline.error == null) {
+            expect(dryBaseline.error, isNull);
+            expect(dryBaseline.baseline, layoutBaseline);
+          } else {
+            expect(dryBaseline.error, textDryBaseline.error);
+          }
         });
       });
     });
@@ -112,4 +135,17 @@ void main() {
       });
     });
   });
+}
+
+/// The alphabetic dry baseline of [box] under its current constraints, or the
+/// summary of the error thrown when the SDK cannot compute it.
+({double? baseline, String? error}) _dryBaseline(RenderBox box) {
+  try {
+    return (
+      baseline: box.getDryBaseline(box.constraints, TextBaseline.alphabetic),
+      error: null,
+    );
+  } on FlutterError catch (error) {
+    return (baseline: null, error: error.message.split('\n').first);
+  }
 }
