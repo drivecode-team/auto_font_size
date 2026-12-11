@@ -1,4 +1,4 @@
-part of '../auto_size_text.dart';
+part of '../auto_font_size.dart';
 
 // Everything the fitter reads, resolved once per build. The fitter reads
 // neither the widget nor a context, so the request alone decides the size.

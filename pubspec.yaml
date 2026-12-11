@@ -1,7 +1,17 @@
-name: auto_size_text
-description: Flutter widget that automatically resizes text to fit perfectly within its bounds.
+name: auto_font_size
+description: "Maintained successor of auto_size_text: a widget that shrinks text until it fits its bounds. Drop-in API that also works inside Chip, DataTable and IntrinsicHeight."
 version: 3.0.0
-homepage: https://github.com/leisim/auto_size_text
+
+homepage: https://drivecode.ai
+repository: https://github.com/drivecode-team/auto_font_size
+issue_tracker: https://github.com/drivecode-team/auto_font_size/issues
+
+topics:
+  - text
+  - font
+  - responsive
+  - typography
+  - autosize
 
 environment:
   sdk: ^3.6.0

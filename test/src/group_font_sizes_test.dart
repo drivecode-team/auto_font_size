@@ -1,6 +1,6 @@
 import 'dart:math';
 
-import 'package:auto_size_text/src/group_font_sizes.dart';
+import 'package:auto_font_size/src/group_font_sizes.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 double _minimumOf(Iterable<double> sizes) => sizes.fold(double.infinity, min);

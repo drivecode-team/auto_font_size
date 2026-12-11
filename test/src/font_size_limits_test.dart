@@ -1,4 +1,4 @@
-import 'package:auto_size_text/src/font_size_limits.dart';
+import 'package:auto_font_size/src/font_size_limits.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _stepTooFine =

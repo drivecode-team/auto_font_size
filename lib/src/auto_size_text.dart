@@ -1,4 +1,4 @@
-part of '../auto_size_text.dart';
+part of '../auto_font_size.dart';
 
 /// Flutter widget that automatically resizes text to fit perfectly within its
 /// bounds.

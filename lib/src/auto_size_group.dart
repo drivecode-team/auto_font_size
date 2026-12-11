@@ -1,4 +1,4 @@
-part of '../auto_size_text.dart';
+part of '../auto_font_size.dart';
 
 /// Controller to synchronize the fontSize of multiple AutoSizeTexts.
 class AutoSizeGroup {
