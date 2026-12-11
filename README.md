@@ -1,42 +1,52 @@
-# AutoSizeText
+# auto_font_size
 
-![GitHub Workflow Status](https://img.shields.io/github/workflow/status/leisim/auto_size_text/CI) [![codecov](https://codecov.io/gh/leisim/auto_size_text/branch/master/graph/badge.svg)](https://codecov.io/gh/leisim/auto_size_text) [![Version](https://img.shields.io/pub/v/auto_size_text.svg)](https://pub.dev/packages/auto_size_text) ![GitHub license](https://img.shields.io/badge/license-MIT-blue.svg?style=flat)
+[![pub package](https://img.shields.io/pub/v/auto_font_size.svg)](https://pub.dev/packages/auto_font_size) ![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)
 
-Flutter widget that automatically resizes text to fit perfectly within its bounds.
+A Flutter widget that shrinks the font size of its text until the text fits its bounds.
 
-**Show some ❤️ and star the repo to support the project**
+![](https://raw.githubusercontent.com/drivecode-team/auto_font_size/main/.github/art/maxlines.gif)
 
-### Resources:
-- [Documentation](https://pub.dev/documentation/auto_size_text/latest/auto_size_text/AutoSizeText-class.html)
-- [Pub Package](https://pub.dev/packages/auto_size_text)
-- [GitHub Repository](https://github.com/leisim/auto_size_text)
-- [Online Demo](https://appetize.io/app/w352kxbnz51c6pfvxrdvxcb3xw?device=nexus5&scale=100&orientation=landscape&osVersion=8.1&deviceColor=black)
+## Why this package
 
-Also check out the blazing fast key-value store [hive](https://github.com/leisim/hive).
+`auto_font_size` is the maintained successor of [auto_size_text](https://pub.dev/packages/auto_size_text), which has had no release since 3.0.0 in October 2021. It keeps the same API and picks the same font sizes, except where 1.0 fixes one of the bugs [below](#where-auto_size_text-300-fails). The most visible fix: inside `Chip`, `DataTable`, `IntrinsicHeight` and other parents that ask for intrinsic sizes, the text no longer throws in debug builds or gets clipped or disappears in release builds. It has no dependencies beyond the Flutter SDK.
 
+## Migration
 
-![](https://raw.githubusercontent.com/leisim/auto_size_text/master/.github/art/maxlines.gif)
+Replace the dependency:
 
-## Contents
+```yaml
+dependencies:
+  auto_font_size: ^1.0.0 # was auto_size_text: ^3.0.0
+```
 
-- [Usage](#usage)
-  - [maxLines](#maxlines)
-  - [minFontSize & maxFontSize](#minfontsize--maxfontsize)
-  - [group](#group)
-  - [stepGranularity](#stepgranularity)
-  - [presetFontSizes](#presetfontsizes)
-  - [overflowReplacement](#overflowreplacement)
-- [Rich Text](#rich-text)
-- [Parameters](#parameters)
-- [Performance](#performance)
-- [Troubleshooting](#roubleshooting)
-  - [Missing bounds](#missing-bounds)
-  - [MinFontSize too large](#minfontsize-too-large)
+and the import:
 
+```dart
+import 'package:auto_font_size/auto_font_size.dart'; // was package:auto_size_text/auto_size_text.dart
+```
+
+Your app needs Dart 3.6 and Flutter 3.27 or later. Nothing else in your code changes: `AutoSizeText`, `AutoSizeText.rich` and `AutoSizeGroup` keep their names, parameters and defaults, and still build a `Text` that carries your `textKey`. Font sizes stay the same, except where 1.0 fixes one of the bugs below.
+
+## Where auto_size_text 3.0.0 fails
+
+All of these are fixed in 1.0 and covered by regression tests.
+
+| Case | auto_size_text 3.0.0 | Issue |
+|---|---|---|
+| Label of `Chip`, `FilterChip`, `InputChip`, `ChoiceChip`, `ActionChip` | Debug: `LayoutBuilder does not support returning intrinsic dimensions`. Release: the label drops to `minFontSize` and is clipped | [#147](https://github.com/simc/auto_size_text/issues/147) |
+| `DataTable` and `PaginatedDataTable` cells and column labels | The same assertion | [#129](https://github.com/simc/auto_size_text/issues/129), [#37](https://github.com/simc/auto_size_text/issues/37) |
+| `IntrinsicHeight` around a `Row` | The same assertion. Release: the row collapses to zero height | [#30](https://github.com/simc/auto_size_text/issues/30) |
+| `IntrinsicWidth`, `Table` with `IntrinsicColumnWidth` | The same assertion | [#77](https://github.com/simc/auto_size_text/issues/77) |
+| `Expanded` in a `Row` inside an `AlertDialog`, on screens wider than 360 px | The same assertion | [#28](https://github.com/simc/auto_size_text/issues/28) |
+| A font that loads after the first frame (`google_fonts`, `FontLoader`) | Keeps the size it got with the fallback font | [#123](https://github.com/simc/auto_size_text/issues/123) |
+| `wrapWords: false` with non-breaking spaces | Breaks the text at the non-breaking space instead of shrinking it | [#142](https://github.com/simc/auto_size_text/issues/142) |
+| `minFontSize: 0.3` with `stepGranularity: 0.1` | Fails the "multiple of stepGranularity" assert through floating-point rounding | [#145](https://github.com/simc/auto_size_text/issues/145) |
+| A style with `fontSize: double.infinity` or `double.nan` | Debug: an unclear assert from inside Flutter. Release: throws `Infinity or NaN toInt`. 1.0 asserts `The style fontSize must be finite.` and in release starts from 14 | [#151](https://github.com/simc/auto_size_text/issues/151) |
+| Every `AutoSizeText` | Never disposes the `TextPainter`s it measures with | [#150](https://github.com/simc/auto_size_text/issues/150) |
 
 ## Usage
 
-`AutoSizeText` behaves exactly like a `Text`. The only difference is that it resizes text to fit within its bounds.
+`AutoSizeText` takes most of the parameters of `Text` (see [Parameters](#parameters)). It starts at the `fontSize` of its `style`, or of the inherited text style, or 14 if neither sets one. Then it shrinks the text until it fits its bounds.
 
 ```dart
 AutoSizeText(
@@ -45,11 +55,12 @@ AutoSizeText(
   maxLines: 2,
 )
 ```
-**Note:** `AutoSizeText` needs bounded constraints to resize the text. More info [here](#troubleshooting).
+
+`AutoSizeText` needs bounded constraints to resize the text. See [Troubleshooting](#troubleshooting).
 
 ### maxLines
 
-The `maxLines` parameter works like you are used to with the `Text` widget. If there is no `maxLines` parameter specified, the `AutoSizeText` only fits the text according to the available width and height.
+Works like `maxLines` on `Text`. Without it, the text is fitted to the available width and height only.
 
 ```dart
 AutoSizeText(
@@ -59,16 +70,9 @@ AutoSizeText(
 )
 ```
 
-*Sample above*
+### minFontSize and maxFontSize
 
-
-### minFontSize & maxFontSize
-
-The `AutoSizeText` starts with `TextStyle.fontSize`. It measures the resulting text and rescales it to fit within its bonds. You can however set the allowed range of the resulting font size.
-
-With `minFontSize` you can specify the smallest possible font size. If the text still doesn't fit, it will be handled according to `overflow`. The default `minFontSize` is `12`.
-
-`maxFontSize` sets the largest possible font size. This is useful if the `TextStyle` inherits the font size and you want to constrain it.
+`minFontSize` (default 12) is the smallest size the text may get. If it still doesn't fit, `overflow` decides what happens. `maxFontSize` caps the size, which helps when the style inherits a large font size.
 
 ```dart
 AutoSizeText(
@@ -80,40 +84,30 @@ AutoSizeText(
 )
 ```
 
-![](https://raw.githubusercontent.com/leisim/auto_size_text/master/.github/art/minfontsize.gif)
-
+![](https://raw.githubusercontent.com/drivecode-team/auto_font_size/main/.github/art/minfontsize.gif)
 
 ### group
 
-You can synchronize the font size of multiple `AutoSizeText`. They will fit their boundaries and all `AutoSizeText` in the same group have the same size. That means they adjust their font size to the group member with the smallest effective font size.
+Texts that share an `AutoSizeGroup` all get the size of the member that needs the smallest one. This holds even when that size is below a member's own `minFontSize`.
 
-**Note:** If a `AutoSizeText` cannot adjust because of constraints like `minFontSize`, it won't have the same size as the other group members.
-
-An instance of `AutoSizeGroup` represents one group. Pass this instance to all `AutoSizeText` you want to add to that group. You don't have to care about disposing the group if it is no longer needed.
-
-**Important:** Please don't pass a new instance of `AutoSizeGroup` every build. In other words, save the `AutoSizeGroup` instance in a `StatefulWidget`, or use `AutoSizeGroupBuilder`.
+Create the group once, not in every build: keep it in a `State`, or let `AutoSizeGroupBuilder` keep it for you.
 
 ```dart
-var myGroup = AutoSizeGroup();
-
-AutoSizeText(
-  'Text 1',
-  group: myGroup,
-);
-
-AutoSizeText(
-  'Text 2',
-  group: myGroup,
-);
+AutoSizeGroupBuilder(
+  builder: (context, group) => Column(
+    children: [
+      AutoSizeText('Text 1', group: group, maxLines: 1),
+      AutoSizeText('Text 2', group: group, maxLines: 1),
+    ],
+  ),
+)
 ```
 
-![](https://raw.githubusercontent.com/leisim/auto_size_text/master/.github/art/group.gif)
-
+![](https://raw.githubusercontent.com/drivecode-team/auto_font_size/main/.github/art/group.gif)
 
 ### stepGranularity
 
-The `AutoSizeText` will try each font size, starting with `TextStyle.fontSize` until the text fits within its bounds.  
-`stepGranularity` specifies how much the font size is decreased each step. Usually, this value should not be below `1` for best performance.
+When the text has to shrink, the font size goes down in steps of `stepGranularity` (default 1, at least 0.1), and the text gets the largest step that fits. `minFontSize` and `maxFontSize` must be multiples of it.
 
 ```dart
 AutoSizeText(
@@ -126,13 +120,11 @@ AutoSizeText(
 )
 ```
 
-![](https://raw.githubusercontent.com/leisim/auto_size_text/master/.github/art/stepgranularity.gif)
-
+![](https://raw.githubusercontent.com/drivecode-team/auto_font_size/main/.github/art/stepgranularity.gif)
 
 ### presetFontSizes
 
-If you want to allow only specific font sizes, you can set them with `presetFontSizes`.
-If `presetFontSizes` is set, `minFontSize`, `maxFontSize` and `stepGranularity` will be ignored.
+Allows only the listed sizes, in descending order. `minFontSize`, `maxFontSize` and `stepGranularity` are then ignored.
 
 ```dart
 AutoSizeText(
@@ -142,33 +134,26 @@ AutoSizeText(
 )
 ```
 
-![](https://raw.githubusercontent.com/leisim/auto_size_text/master/.github/art/presetfontsizes.gif)
-
+![](https://raw.githubusercontent.com/drivecode-team/auto_font_size/main/.github/art/presetfontsizes.gif)
 
 ### overflowReplacement
 
-If the text is overflowing and does not fit its bounds, this widget is displayed instead. This can be useful to prevent text being too small to read.
+Shown instead of the text when the text doesn't fit even at its smallest size, so it never becomes unreadably small. Set either `overflow` or `overflowReplacement`, not both.
 
 ```dart
 AutoSizeText(
-  'A String tool long to display without extreme scaling or overflow.',
+  'A String too long to display without extreme scaling or overflow.',
   maxLines: 1,
   overflowReplacement: Text('Sorry String too long'),
 )
 ```
 
-![](https://raw.githubusercontent.com/leisim/auto_size_text/master/.github/art/overflowreplacement.gif)
+![](https://raw.githubusercontent.com/drivecode-team/auto_font_size/main/.github/art/overflowreplacement.gif)
 
+## Rich text
 
-## Rich Text
+`AutoSizeText.rich()` works like `Text.rich()`. The size range is computed from the `fontSize` of the widget's own `style` (or the inherited one), and every `TextSpan` is scaled by the same factor:
 
-You can also use Rich Text (like different text styles or links) with `AutoSizeText`. Just use the `AutoSizeText.rich()` constructor
-(which works exactly like the `Text.rich()` constructor).
-
-The only thing you have to be aware of is how the font size calculation works: The `fontSize` in the `style`
-parameter of `AutoSizeText` (or the inherited `fontSize` if none is set) is used as reference.  
-
-For example:
 ```dart
 AutoSizeText.rich(
   TextSpan(text: 'A really long String'),
@@ -176,56 +161,52 @@ AutoSizeText.rich(
   minFontSize: 5,
 )
 ```
-The text will be at least 1/4 of its original size (5 / 20 = 1/4).  
-But it does not mean that all `TextSpan`s have at least font size `5`.
 
-![](https://raw.githubusercontent.com/leisim/auto_size_text/master/.github/art/maxlines_rich.gif)
+Here the text can shrink to 1/4 of its size (5 / 20) and no further. A span with its own font size below 20 then ends up below 5. See also [minFontSize too large](#minfontsize-too-large).
 
+A `WidgetSpan` inside `AutoSizeText.rich()` is not supported yet: it throws while the text is measured ([#61](https://github.com/simc/auto_size_text/issues/61)).
+
+![](https://raw.githubusercontent.com/drivecode-team/auto_font_size/main/.github/art/maxlines_rich.gif)
 
 ## Parameters
 
 | Parameter | Description |
 |---|---|
-| `key`* | Controls how one widget replaces another widget in the tree. |
-| `textKey` | Sets the key for the resulting `Text` widget |
-| `style`* | If non-null, the style to use for this text |
-| `minFontSize` | The **minimum** text size constraint to be used when auto-sizing text. <br>*Is being ignored if `presetFontSizes` is set.*  |
-| `maxFontSize` | The **maximum** text size constraint to be used when auto-sizing text. <br>*Is being ignored if `presetFontSizes` is set.* |
-| `stepGranularity` | The step size in which the font size is being adapted to constraints. |
-| `presetFontSizes` | Predefines all the possible font sizes.<br> **Important:** `presetFontSizes` have to be in descending order.  |
-| `group` | Synchronizes the size of multiple `AutoSizeText`s |
-| `textAlign`* | How the text should be aligned horizontally. |
-| `textDirection`* | The directionality of the text. This decides how `textAlign` values like `TextAlign.start` and `TextAlign.end` are interpreted. |
-| `locale`* |  Used to select a font when the same Unicode character can be rendered differently, depending on the locale. |
-| `softWrap`* | Whether the text should break at soft line breaks. |
-| `wrapWords` | Whether words which don't fit in one line should be wrapped. *Defaults to `true` to behave like `Text`.* |
-| `overflow`* | How visual overflow should be handled. |
-| `overflowReplacement` | If the text is overflowing and does not fit its bounds, this widget is displayed instead. |
-| `textScaleFactor`* | The number of font pixels for each logical pixel. Also affects `minFontSize`, `maxFontSize` and `presetFontSizes`. |
-| `maxLines` | An optional maximum number of lines for the text to span. |
-| `semanticsLabel`* | An alternative semantics label for this text. |
+| `key`* | Controls how one widget replaces another in the tree. |
+| `textKey` | The key of the `Text` that `AutoSizeText` builds. |
+| `style`* | The text style. Its `fontSize` is where the search starts. |
+| `strutStyle`* | The strut style. |
+| `minFontSize` | The smallest font size. Default 12. Ignored with `presetFontSizes`. |
+| `maxFontSize` | The largest font size. Default unlimited. Ignored with `presetFontSizes`. |
+| `stepGranularity` | The step in which the font size changes. Default 1. Ignored with `presetFontSizes`. |
+| `presetFontSizes` | The only font sizes allowed, in descending order. |
+| `group` | Gives several `AutoSizeText`s the same font size. |
+| `textAlign`* | How the text is aligned horizontally. |
+| `textDirection`* | The direction of the text. |
+| `locale`* | Selects a font when a character renders differently per locale. |
+| `softWrap`* | Whether the text breaks at soft line breaks. |
+| `wrapWords` | Whether words that don't fit on one line may be broken. Default `true`, like `Text`. |
+| `overflow`* | How visual overflow is handled. |
+| `overflowReplacement` | Shown instead of the text when it doesn't fit at its smallest size. |
+| `textScaleFactor`* | Font pixels per logical pixel; defaults to the ambient text scale. Also scales `minFontSize`, `maxFontSize` and `presetFontSizes`. |
+| `maxLines` | The maximum number of lines. |
+| `semanticsLabel`* | An alternative semantics label for the text. |
 
-Parameters marked with \* behave exactly the same as in `Text`
-
+Parameters marked with * behave as they do on `Text`.
 
 ## Performance
 
-`AutoSizeText` is really fast. In fact, you can replace all your `Text` widgets with `AutoSizeText`.<br>
-Nevertheless you should not use an unreasonable high `fontSize` in your `TextStyle`. E.g. don't set the `fontSize` to `1000` if you know, that the text will never be larger than `30`.
-
-If your font size has a very large range, consider increasing `stepGranularity`.
-
+Each layout finds the size with a binary search over the allowed sizes, measuring the text once per probed size (twice with `wrapWords: false`). Rebuilds with the same inputs and constraints reuse earlier measurements. Keep the range realistic: don't set `fontSize: 1000` for text that never gets larger than 30, and for a very wide range prefer a larger `stepGranularity`.
 
 ## Troubleshooting
 
 ### Missing bounds
 
-If `AutoSizeText` overflows or does not resize the text, you should check if it has constrained width and height.
+`AutoSizeText` can only shrink text to fit a bounded width (and height). `Row`, `Column`, `ListView` and similar parents don't bound their children in the main axis, so this overflows like a `Text` would ([#136](https://github.com/simc/auto_size_text/issues/136)):
 
-**Wrong** code:
 ```dart
 Row(
-  children: <Widget>[
+  children: [
     AutoSizeText(
       'Here is a very long text, which should be resized',
       maxLines: 1,
@@ -233,32 +214,26 @@ Row(
   ],
 )
 ```
-Because `Row` and other widgets like `Container`, `Column` or `ListView` do not constrain their children, the text will overflow.  
-You can fix this by constraining the `AutoSizeText`. Wrap it with `Expanded` in case of `Row` and `Column` or use a `SizedBox` or another widget with fixed width (and height).
 
-**Correct** code:
+Wrap it in `Expanded` (in a `Row` or `Column`) or in a `SizedBox` with a fixed size:
+
 ```dart
 Row(
-  children: <Widget>[
-    Expanded( // Constrains AutoSizeText to the width of the Row
+  children: [
+    Expanded(
       child: AutoSizeText(
         'Here is a very long text, which should be resized',
         maxLines: 1,
-      )
+      ),
     ),
   ],
 )
-}
 ```
 
-Further explanation can be found [here](https://stackoverflow.com/a/53908204). If you still have problems, please [open an issue](https://github.com/leisim/auto_size_text/issues/new).
+### minFontSize too large
 
+`AutoSizeText` never goes below `minFontSize` (default 12). With `AutoSizeText.rich()` this happens easily:
 
-### MinFontSize too large
-
-`AutoSizeText` does not resize text below the `minFontSize` which defaults to 12. This can happen very easily if you use `AutoSizeText.rich()`:
-
-**Wrong** code:
 ```dart
 AutoSizeText.rich(
   TextSpan(
@@ -267,11 +242,9 @@ AutoSizeText.rich(
   ),
 )
 ```
-This rich text does not have a style so it will fall back to the default style (probably `fontSize = 14`). It has an implicit `minFontSize` of 12 that means it can be resized to 86% of its original size at the most (14 -> 12). Just set `minFontSize = 0` or add `style: TextStyle(fontSize: 200)` to the `AutoSizeText`.
 
-**Note:** If you use the first option, you should also consider lowering `stepGranularity`. Otherwise the steps of resizing will be very large.
+The widget itself has no style, so the range is computed from the default font size (usually 14). With the default `minFontSize` of 12, the text can shrink to 12 / 14 = 86% of its size at most. Set `minFontSize: 0`, or give the `AutoSizeText` itself `style: TextStyle(fontSize: 200)`. With the first option, also lower `stepGranularity`, otherwise the steps are very large:
 
-**Correct** code:
 ```dart
 AutoSizeText.rich(
   TextSpan(
@@ -283,25 +256,36 @@ AutoSizeText.rich(
 )
 ```
 
-## MIT License
+### DataColumn label in a narrow table
+
+`DataTable` lays out a `DataColumn` label with unbounded width, so the label cannot shrink and overflows when the table is narrower than its content. Wrap the label in `Expanded`:
+
+```dart
+DataColumn(label: Expanded(child: AutoSizeText('Name', maxLines: 1)))
 ```
-Copyright (c) 2018 Simon Leier
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the 'Software'), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+### overflowReplacement inside intrinsic parents
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+`IntrinsicHeight` and other parents that ask for intrinsic sizes do so before the replacement is built. They get the size of the text at its smallest font size, and the replacement is laid out in that space.
 
-THE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-```
+### Large or bold system text
+
+1.0 handles the system text size and Bold Text exactly as auto_size_text 3.0.0 does. Two known gaps remain, to be fixed in a later release:
+
+- On Android 14 and later, a large system text size is applied as one factor instead of the platform's curve. Large text can come out bigger than a `Text` with the same style, so it shrinks or gets cut off sooner.
+- With Bold Text turned on, the size is chosen for regular text but the text is drawn bold, so its end can be cut off ([#119](https://github.com/simc/auto_size_text/issues/119)).
+
+## Credits
+
+auto_size_text was created by Simon Leier and published under the MIT license. This package continues it and includes work from these upstream pull requests:
+
+- David Morgan: URIs in `part of` directives ([#161](https://github.com/simc/auto_size_text/pull/161))
+- Thiago Marcos P. Santos and saimskywalker: disposing `TextPainter`s ([#160](https://github.com/simc/auto_size_text/pull/160))
+- saimskywalker: intrinsic dimensions, which the `Chip` and `DataTable` fix is based on ([#155](https://github.com/simc/auto_size_text/pull/155)), and non-breaking spaces with `wrapWords: false` ([#157](https://github.com/simc/auto_size_text/pull/157))
+- ravenblackx: `AutoSizeGroupBuilder` ([#88](https://github.com/simc/auto_size_text/pull/88))
+
+Found a bug? [Open an issue](https://github.com/drivecode-team/auto_font_size/issues).
+
+## License
+
+MIT. See [LICENSE](LICENSE).
