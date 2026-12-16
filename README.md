@@ -294,6 +294,10 @@ auto_size_text was created by Simon Leier and published under the MIT license. T
 
 Found a bug? [Open an issue](https://github.com/drivecode-team/auto_font_size/issues).
 
+## Commercial support
+
+`auto_font_size` is maintained by [DriveCode](https://drivecode.ai), a Flutter studio. For commercial support, custom features or app development, [get in touch](https://drivecode.ai/#contact).
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
