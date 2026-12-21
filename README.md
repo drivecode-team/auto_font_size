@@ -16,7 +16,7 @@ Replace the dependency:
 
 ```yaml
 dependencies:
-  auto_font_size: ^1.0.0 # was auto_size_text: ^3.0.0
+  auto_font_size: ^1.0.1 # was auto_size_text: ^3.0.0
 ```
 
 and the import:

@@ -1,3 +1,14 @@
+## 1.0.1 – 2026-12-22
+
+No change to the library code: font sizes, layout and the API are the same as in 1.0.0. Only the README, this changelog and one test changed.
+
+### Changed
+- The README and the 1.0.0 entry below now state two limits of the 1.0 fixes:
+  - In a narrow `Chip`, a shrinking label can make the chip a few pixels taller than a `Text` label. The README's Troubleshooting section has the workaround.
+  - A `minFontSize` or `maxFontSize` that is not a multiple of `stepGranularity`, such as `16.sp` from `flutter_screenutil` with the default step of 1, still fails the debug assert, as in 3.0.0 ([simc/auto_size_text#145](https://github.com/simc/auto_size_text/issues/145)). Round it to a multiple of the step, for example `16.sp.roundToDouble()`.
+- The README has a Commercial support section.
+- A regression test now disposes the `DataTableSource` it creates. The leak was in the test, not in the library.
+
 ## 1.0.0 – 2026-12-11
 
 First release of auto_font_size, the maintained successor of auto_size_text 3.0.0.
