@@ -29,7 +29,10 @@ Your app needs Dart 3.6 and Flutter 3.27 or later. Nothing else in your code cha
 
 ## Where auto_size_text 3.0.0 fails
 
-All of these are fixed in 1.0 and covered by regression tests.
+1.0 fixes each case below, and regression tests cover them. The fixes have two limits:
+
+- In a narrow `Chip`, a label that shrinks can make the chip a few pixels taller than a `Text` label. See [Shrinking label in a narrow Chip](#shrinking-label-in-a-narrow-chip).
+- A `minFontSize` or `maxFontSize` that is not a multiple of `stepGranularity` still fails a debug assert, as in 3.0.0. This is the case in [#145](https://github.com/simc/auto_size_text/issues/145): `16.sp` from `flutter_screenutil` can be fractional, and the default step is 1. Round the size to a multiple of the step, for example `minFontSize: 16.sp.roundToDouble()`.
 
 | Case | auto_size_text 3.0.0 | Issue |
 |---|---|---|
