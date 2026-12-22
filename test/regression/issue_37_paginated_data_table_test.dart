@@ -33,18 +33,23 @@ class _Source extends DataTableSource {
 }
 
 /// The reporter's layout: a PaginatedDataTable in a SingleChildScrollView.
+///
+/// Call it from a test body: the source is disposed when the test ends.
 Widget _table({
   Widget header = const Text('Table header'),
   Widget columnLabel = const Text('Column label'),
   bool autoSizeCells = false,
-}) =>
-    SingleChildScrollView(
-      child: PaginatedDataTable(
-        header: header,
-        columns: [DataColumn(label: columnLabel)],
-        source: _Source(autoSizeCells: autoSizeCells),
-      ),
-    );
+}) {
+  final source = _Source(autoSizeCells: autoSizeCells);
+  addTearDown(source.dispose);
+  return SingleChildScrollView(
+    child: PaginatedDataTable(
+      header: header,
+      columns: [DataColumn(label: columnLabel)],
+      source: source,
+    ),
+  );
+}
 
 const _scales = {'1.0': TextScaler.noScaling, '2.0': TextScaler.linear(2)};
 

@@ -1,3 +1,14 @@
+## 1.0.1 – 2026-12-22
+
+No change to the library code: font sizes, layout and the API are the same as in 1.0.0. Only the README, this changelog and one test changed.
+
+### Changed
+- The README and the 1.0.0 entry below now state two limits of the 1.0 fixes:
+  - In a narrow `Chip`, a shrinking label can make the chip a few pixels taller than a `Text` label. The README's Troubleshooting section has the workaround.
+  - A `minFontSize` or `maxFontSize` that is not a multiple of `stepGranularity`, such as `16.sp` from `flutter_screenutil` with the default step of 1, still fails the debug assert, as in 3.0.0 ([simc/auto_size_text#145](https://github.com/simc/auto_size_text/issues/145)). Round it to a multiple of the step, for example `16.sp.roundToDouble()`.
+- The README has a Commercial support section.
+- A regression test now disposes the `DataTableSource` it creates. The leak was in the test, not in the library.
+
 ## 1.0.0 – 2026-12-11
 
 First release of auto_font_size, the maintained successor of auto_size_text 3.0.0.
@@ -18,7 +29,7 @@ First release of auto_font_size, the maintained successor of auto_size_text 3.0.
 - `AutoSizeText` now reports intrinsic and dry layout sizes, so it works inside `Chip`, `DataTable`, `IntrinsicHeight`, `IntrinsicWidth`, `Table` and `AlertDialog`s on screens wider than 360 px, instead of asserting in debug mode and rendering a collapsed or clipped label in release mode ([simc/auto_size_text#77](https://github.com/simc/auto_size_text/issues/77), [#30](https://github.com/simc/auto_size_text/issues/30), [#28](https://github.com/simc/auto_size_text/issues/28), [#37](https://github.com/simc/auto_size_text/issues/37), [#129](https://github.com/simc/auto_size_text/issues/129), [#147](https://github.com/simc/auto_size_text/issues/147)). Based on [simc/auto_size_text#155](https://github.com/simc/auto_size_text/pull/155) by saimskywalker.
 - Text is fitted again when a font finishes loading at runtime, for example through `FontLoader` or `google_fonts`, instead of keeping the size it got with the fallback font ([simc/auto_size_text#123](https://github.com/simc/auto_size_text/issues/123)).
 - With `wrapWords: false`, words joined by a non-breaking space (U+00A0, U+2007, U+202F, U+FEFF) are measured as one word, so the text shrinks until it fits instead of breaking inside it ([simc/auto_size_text#142](https://github.com/simc/auto_size_text/issues/142); thanks to saimskywalker, [simc/auto_size_text#157](https://github.com/simc/auto_size_text/pull/157)).
-- A `minFontSize` or `maxFontSize` that is a multiple of a fractional `stepGranularity`, such as 0.3 with a step of 0.1, no longer fails the multiple-of-`stepGranularity` assert because of floating-point rounding, and the text no longer shrinks one step below such a `minFontSize` ([simc/auto_size_text#145](https://github.com/simc/auto_size_text/issues/145)).
+- A `minFontSize` or `maxFontSize` that is an exact multiple of a fractional `stepGranularity`, such as 0.3 with a step of 0.1, no longer fails the multiple-of-`stepGranularity` assert because of floating-point rounding, and the text no longer shrinks one step below such a `minFontSize`. A size that is not a multiple of the step, such as 17.3 with the default step of 1, still fails the assert, as in 3.0.0. The `16.sp` size reported in [simc/auto_size_text#145](https://github.com/simc/auto_size_text/issues/145) is such a case.
 - An infinite or NaN `fontSize`, from `style` or the ambient `DefaultTextStyle`, now fails a clear assert in debug mode (`The style fontSize must be finite.`) instead of an assert from inside Flutter's text scaling. In release mode, where it could throw during layout, the text is fitted as if no `fontSize` were set, starting from 14 ([simc/auto_size_text#151](https://github.com/simc/auto_size_text/issues/151)).
 - The `TextPainter`s used to measure text are disposed, also when layout throws ([simc/auto_size_text#150](https://github.com/simc/auto_size_text/issues/150); thanks to Thiago Marcos P. Santos and saimskywalker, [simc/auto_size_text#160](https://github.com/simc/auto_size_text/pull/160)).
 
